@@ -1,6 +1,17 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
+    var body: some View {
+        TabView {
+            VocabularyHomeView().tabItem { Label("Home", systemImage: "sun.max") }
+            WidgetSettingsView().tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+        .tint(Color(red: 0.38, green: 0.31, blue: 0.79))
+    }
+}
+
+struct VocabularyHomeView: View {
     @EnvironmentObject private var store: WordStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var adding = false
@@ -107,5 +118,81 @@ struct ContentView: View {
             }
         }
         .tint(Color(red: 0.12, green: 0.40, blue: 0.34))
+    }
+}
+
+struct WidgetSettingsView: View {
+    @EnvironmentObject private var store: WordStore
+    private let colours: [(String, String)] = [
+        ("Purple", "#6250c9"), ("Blue", "#2657aa"), ("Teal", "#167367"),
+        ("Rose", "#a43f69"), ("Charcoal", "#303344"), ("Cream", "#f3e9ce")
+    ]
+    private var size: Binding<WidgetSettings.Size> {
+        Binding(get: { store.widgetSettings.preferredSize }, set: { value in
+            var settings = store.widgetSettings
+            settings.preferredSize = value
+            store.updateWidgetSettings(settings)
+        })
+    }
+    private var background: Binding<Color> {
+        Binding(get: { store.widgetSettings.backgroundColor }, set: { value in
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, alpha: CGFloat = 0
+            guard UIColor(value).getRed(&r, green: &g, blue: &b, alpha: &alpha) else { return }
+            var settings = store.widgetSettings
+            settings.backgroundHex = String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+            store.updateWidgetSettings(settings)
+        })
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Widget size", selection: size) {
+                        ForEach(WidgetSettings.Size.allCases, id: \.self) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                } header: { Text("Widget size") } footer: {
+                    Text("Choose the same size when adding or resizing Vocalima on your Home Screen. iOS controls the size of installed widgets.")
+                }
+                Section("Background colour") {
+                    HStack(spacing: 12) {
+                        ForEach(colours, id: \.0) { name, hex in
+                            Button {
+                                var settings = store.widgetSettings
+                                settings.backgroundHex = hex
+                                store.updateWidgetSettings(settings)
+                            } label: {
+                                ZStack {
+                                    Circle().fill(WidgetSettings(backgroundHex: hex).backgroundColor)
+                                    if store.widgetSettings.backgroundHex.lowercased() == hex {
+                                        Image(systemName: "checkmark").foregroundStyle(WidgetSettings(backgroundHex: hex).textColor)
+                                    }
+                                }
+                                .frame(width: 34, height: 34)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(name)
+                            .accessibilityAddTraits(store.widgetSettings.backgroundHex.lowercased() == hex ? .isSelected : [])
+                        }
+                    }
+                    ColorPicker("Custom colour", selection: background, supportsOpacity: false)
+                }
+                Section("Widget preview") {
+                    WidgetContent(word: store.collection.word(for: .now), settings: store.widgetSettings,
+                                  compact: store.widgetSettings.preferredSize == .medium)
+                        .padding(20)
+                        .frame(maxWidth: .infinity, minHeight: store.widgetSettings.preferredSize == .medium ? 165 : 320, alignment: .topLeading)
+                        .background(store.widgetSettings.backgroundColor, in: RoundedRectangle(cornerRadius: 22))
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                }
+            }
+            .navigationTitle("Settings")
+            .alert("Couldn’t save settings", isPresented: Binding(
+                get: { store.error != nil }, set: { if !$0 { store.error = nil } }
+            )) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
+        }
     }
 }

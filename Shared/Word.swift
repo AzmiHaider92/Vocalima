@@ -75,12 +75,12 @@ enum StorageError: LocalizedError {
 enum WordStorage {
     static let widgetKind = "VocalimaWidget"
 
-    static func fileURL() throws -> URL {
+    static func fileURL(named filename: String = "words.json") throws -> URL {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String,
               let container = FileManager.default.containerURL(
                 forSecurityApplicationGroupIdentifier: group
               ) else { throw StorageError.appGroupUnavailable }
-        return container.appendingPathComponent("words.json")
+        return container.appendingPathComponent(filename)
     }
 
     static func load() throws -> WordCollection {
@@ -92,5 +92,31 @@ enum WordStorage {
     static func save(_ collection: WordCollection) throws {
         let data = try JSONEncoder().encode(collection)
         try data.write(to: fileURL(), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
+
+struct WidgetSettings: Codable, Equatable {
+    enum Size: String, Codable, CaseIterable {
+        case medium, large
+        var title: String { rawValue.capitalized }
+    }
+    var preferredSize: Size = .medium
+    var backgroundHex = "#6250c9"
+
+    static func load() throws -> WidgetSettings {
+        let url = try WordStorage.fileURL(named: "widget-settings.json")
+        guard FileManager.default.fileExists(atPath: url.path) else { return WidgetSettings() }
+        var settings = try JSONDecoder().decode(WidgetSettings.self, from: Data(contentsOf: url))
+        if settings.backgroundHex.range(of: "^#[0-9a-fA-F]{6}$", options: .regularExpression) == nil {
+            settings.backgroundHex = "#6250c9"
+        }
+        return settings
+    }
+
+    func save() throws {
+        try JSONEncoder().encode(self).write(
+            to: WordStorage.fileURL(named: "widget-settings.json"),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
     }
 }

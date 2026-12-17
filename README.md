@@ -4,9 +4,9 @@ A small native iPhone app and Home Screen widget. Add an English word, automatic
 
 ## Try the design on your iPhone
 
-[Open the interactive Vocalima design preview](https://vocalima-design-azmi.sinceregazelle2.chatgpt.site). Open the link in Safari and sign in with the same ChatGPT account if prompted. You can add/edit/delete words, search the list, change light/dark appearance, and view medium/large widget designs. No Apple Developer membership is needed for this browser preview.
+[Open the interactive Vocalima design preview](https://vocalima-design-azmi.sinceregazelle2.chatgpt.site). Open the link in Safari and sign in with the same ChatGPT account if prompted. You can add/edit/delete words, search the list, change light/dark appearance, and configure widget size and background colour in Settings. No Apple Developer membership is needed for this browser preview.
 
-The preview starts with sample words and stores changes in that browser. It is an interactive design prototype; it does not install a native iOS widget or run Apple's on-device model. The native SwiftUI screens still need to be updated to match the chosen design. The preview source is in [DesignPreview/index.html](DesignPreview/index.html).
+The preview starts with zero words and stores changes in that browser. Old unedited demo entries are removed on upgrade; added and edited words are kept. It is an interactive design prototype; it does not install a native iOS widget or run Apple's on-device model. The native SwiftUI screens still need to be updated to match the chosen design. The preview source is in [DesignPreview/index.html](DesignPreview/index.html).
 
 To test the real native app and WidgetKit extension, the next stage is a signed iOS build. A cloud macOS builder can compile the GitHub project without you owning a Mac. TestFlight distribution requires Apple Developer Program membership and signing configuration; no native build or TestFlight upload has been completed yet.
 
@@ -30,6 +30,8 @@ This is a source project, not an installable or signed IPA. TestFlight or App St
 
 ## How it behaves
 
+- **First launch:** your vocabulary starts empty. No sample words are inserted.
+- **Settings:** choose a preferred medium/large widget preview, a preset background colour, or a custom colour. Purple is the default. Preferences save in the shared App Group container; colour changes request a widget timeline reload. Text switches between black and white for readability. iOS controls installed widget size: choose the same size when adding or resizing it on the Home Screen.
 - **Add:** enter one English word and tap **Find meaning and example** (or Search on the keyboard). Review the fields, edit if needed, then Save.
 - **Daily word:** the first word appears immediately. Words rotate in order at local calendar-day boundaries and repeat after the last word.
 - **Stable today:** adding a word preserves the current word and appends the new word to the waiting list. Removing today's word advances to the next remaining word.
@@ -67,7 +69,7 @@ swiftc Shared/Word.swift Tests/main.swift -o /tmp/vocalima-checks
 
 They cover calendar-day rotation across both daylight-saving transitions, same-day stability, appending words, editing, deletion, case-insensitive duplicates, and Arabic JSON round trips.
 
-After opening in Xcode, also verify: initial empty widget, adding the first word, a second word preserving today, opening from the widget, editing/removal updating the widget, no-network lookup, an unknown word, no-example results, large text, and Arabic display.
+After opening in Xcode, also verify: initial empty widget, adding the first word, a second word preserving today, opening from the widget, editing/removal updating the widget, no-network lookup, an unknown word, no-example results, large text, Arabic display, saved widget preferences, and widget background colour after changing Settings.
 
 ## Platform and service references
 

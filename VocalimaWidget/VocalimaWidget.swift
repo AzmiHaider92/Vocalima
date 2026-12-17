@@ -4,6 +4,7 @@ import WidgetKit
 struct DailyEntry: TimelineEntry {
     let date: Date
     let word: Word?
+    var settings = WidgetSettings()
     var storageUnavailable = false
 }
 
@@ -22,12 +23,13 @@ struct DailyProvider: TimelineProvider {
         let calendar = Calendar.current
         do {
             let collection = try WordStorage.load()
+            let settings = (try? WidgetSettings.load()) ?? WidgetSettings()
             // Precompute two weeks, so normal daily rotation requires neither
             // networking nor opening the app. Calendar addition respects DST.
             let entries = (0..<14).compactMap { offset -> DailyEntry? in
                 guard let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: now)) else { return nil }
                 let date = offset == 0 ? now : day
-                return DailyEntry(date: date, word: collection.word(for: date, calendar: calendar))
+                return DailyEntry(date: date, word: collection.word(for: date, calendar: calendar), settings: settings)
             }
             let next = calendar.date(byAdding: .day, value: 14, to: calendar.startOfDay(for: now))!
             completion(Timeline(entries: entries, policy: .after(next)))
@@ -38,7 +40,7 @@ struct DailyProvider: TimelineProvider {
     }
 
     private func currentEntry() -> DailyEntry {
-        do { return DailyEntry(date: .now, word: try WordStorage.load().word(for: .now)) }
+        do { return DailyEntry(date: .now, word: try WordStorage.load().word(for: .now), settings: (try? WidgetSettings.load()) ?? WidgetSettings()) }
         catch { return DailyEntry(date: .now, word: nil, storageUnavailable: true) }
     }
 }
@@ -48,23 +50,9 @@ struct DailyWidgetView: View {
     let entry: DailyEntry
 
     var body: some View {
-        Group {
-            if let word = entry.word {
-                WordCard(word: word, compact: family == .systemMedium)
-            } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Vocalima", systemImage: "text.book.closed")
-                        .font(.headline).foregroundStyle(WordStyle.mint)
-                    Text(entry.storageUnavailable ? "Open Vocalima to reconnect your words." : "Your next word starts here.")
-                        .font(.system(.title2, design: .serif))
-                    Text(entry.storageUnavailable ? "Shared storage needs attention." : "Tap to add your first word.")
-                        .font(.subheadline).foregroundStyle(.white.opacity(0.75))
-                }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .containerBackground(WordStyle.navy, for: .widget)
+        WidgetContent(word: entry.word, settings: entry.settings, compact: family == .systemMedium,
+                      storageUnavailable: entry.storageUnavailable)
+        .containerBackground(entry.settings.backgroundColor, for: .widget)
         .widgetURL(URL(string: "vocalima://today"))
     }
 }

@@ -8,7 +8,7 @@ This directory contains an HTML/CSS/JavaScript prototype for trying Vocalima's v
 
 ## Try it
 
-Open the live link in Safari on your iPhone. Try adding **resilient**, **serendipity**, or **eloquent**; these have built-in examples for immediate design testing. Search, edit, delete, switch appearance, and compare widget sizes. You can start with your own list using the sample-list control.
+Open the live link in Safari on your iPhone. Try adding **resilient**, **serendipity**, or **eloquent**; these have built-in examples for immediate design testing. The first launch is empty. Search, edit, delete, and switch appearance. In **Settings**, select Medium or Large and choose a background colour from presets or the custom picker. Changes save automatically. Existing unedited demo entries migrate away while added and edited words are preserved.
 
 For local editing, from the repository root run:
 
@@ -20,12 +20,12 @@ Then visit http://localhost:8080. No dependencies or build command are required.
 
 ## Scope and limits
 
-- An iPhone-sized desktop frame and full-screen mobile layout, light/dark appearance, daily card, saved-word list, add/edit dialog, and medium/large widget illustrations.
-- Vocabulary and theme are stored with localStorage in the current browser. This is not synchronized with the native app or other devices.
+- An iPhone-sized desktop frame and full-screen mobile layout, light/dark appearance, daily card, saved-word list, add/edit dialog, and a Settings tab with medium/large widget previews and preset/custom background colours.
+- Vocabulary, widget preferences, and theme are stored with localStorage in the current browser. This is not synchronized with the native app or other devices.
 - A small curated word set fills instantly. Other lookups request Free Dictionary API and MyMemory from the browser; availability, CORS, rate limits, and dictionary coverage can affect results. Missing results can be entered manually. Browser lookup does not use Apple Foundation Models.
 - Widget visuals are previews; a webpage cannot install a WidgetKit Home Screen widget.
 - This prototype is a starting visual direction. It has not yet been ported to the native SwiftUI views.
 
 ## Checks performed
 
-JavaScript syntax was checked. Browser checks covered automatic sample lookup, saving, same-day word stability, list search, deletion, widget size switching, light/dark appearance, and the 390px-wide mobile layout and form. No physical iPhone Safari or native iOS test was run.
+JavaScript syntax was checked. Browser checks covered automatic sample lookup, saving, same-day word stability, list search, deletion, widget size switching, light/dark appearance, and the 390px-wide mobile layout and form. Widget settings persistence across reloads and text contrast on dark/light backgrounds were checked. Executable state checks cover empty first launch, migration preserving added/edited words, defaults, and colour contrast. Run them with `node DesignPreview/check-state.cjs` from the repository root. No physical iPhone Safari or native iOS test was run.

@@ -15,13 +15,25 @@ struct VocalimaApp: App {
 @MainActor
 final class WordStore: ObservableObject {
     @Published private(set) var collection = WordCollection()
+    @Published private(set) var widgetSettings = WidgetSettings()
     @Published var error: String?
 
     init() { reload() }
 
     func reload() {
-        do { collection = try WordStorage.load() }
+        do {
+            collection = try WordStorage.load()
+            widgetSettings = try WidgetSettings.load()
+        }
         catch { self.error = error.localizedDescription }
+    }
+
+    func updateWidgetSettings(_ settings: WidgetSettings) {
+        do {
+            try settings.save()
+            widgetSettings = settings
+            WidgetCenter.shared.reloadTimelines(ofKind: WordStorage.widgetKind)
+        } catch { self.error = error.localizedDescription }
     }
 
     func save(_ word: Word) throws {
