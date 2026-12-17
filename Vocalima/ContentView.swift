@@ -3,125 +3,168 @@ import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var store: WordStore
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("vocalima.darkAppearance") private var dark = false
+
     var body: some View {
         TabView {
             VocabularyHomeView().tabItem { Label("Home", systemImage: "sun.max") }
+            VocabularyWordsView().tabItem { Label("My words", systemImage: "book") }
             WidgetSettingsView().tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .tint(store.widgetSettings.appAccentColor)
+        .preferredColorScheme(dark ? .dark : .light)
+        .alert("Couldn’t update Vocalima", isPresented: Binding(
+            get: { store.error != nil }, set: { if !$0 { store.error = nil } }
+        )) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { store.reload() }
+        }
     }
 }
 
 struct VocabularyHomeView: View {
     @EnvironmentObject private var store: WordStore
-    @Environment(\.scenePhase) private var scenePhase
     @State private var adding = false
     @State private var editing: Word?
-    @State private var widgetHelp = false
+
+    private var nextWords: [Word] {
+        let words = store.collection.words
+        guard words.count > 1 else { return [] }
+        let index = store.collection.dayOffset(for: .now) % words.count
+        return (1...min(3, words.count - 1)).map { words[(index + $0) % words.count] }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("A LITTLE LEARNING, EVERY DAY").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
+                        HStack {
+                            Text("A word to keep.").font(.title.weight(.semibold))
+                            Spacer()
+                            Text(Date.now, format: .dateTime.month(.abbreviated).day()).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        if let word = store.collection.word(for: context.date) {
+                            VStack(alignment: .leading, spacing: 16) {
+                                Label("Today’s word", systemImage: "sun.max").font(.caption.weight(.semibold)).foregroundStyle(store.widgetSettings.appAccentColor)
+                                Text(word.english).font(.system(size: 52, weight: .regular, design: .serif)).minimumScaleFactor(0.55).lineLimit(1).padding(.top, 8)
+                                Text(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary)
+                                Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
+                                    .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
+                                    .padding(.vertical, 12)
+                                Divider()
+                                Text("IN A SENTENCE").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
+                                Text(word.example).font(.body).lineSpacing(6)
+                            }
+                            .padding(26).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                        } else {
+                            VStack(spacing: 20) {
+                                Image(systemName: "book").font(.largeTitle).foregroundStyle(store.widgetSettings.appAccentColor)
+                                Text("Your first word starts here.").font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                                Text("You have 0 saved words.\nAdd a word you’d like to remember.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                Button("Add a word") { adding = true }
+                                    .buttonStyle(.borderedProminent).tint(store.widgetSettings.backgroundColor)
+                                    .foregroundStyle(store.widgetSettings.textColor)
+                            }
+                            .padding(28).frame(maxWidth: .infinity, minHeight: 340)
+                            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                        }
+                    }
+                    if !store.collection.words.isEmpty {
+                        Label("One word today. A new one tomorrow.", systemImage: "clock").font(.caption).foregroundStyle(.secondary)
+                    }
+                    if !nextWords.isEmpty {
+                        Text("Your next words").font(.headline)
+                        ForEach(nextWords) { word in
+                            Button { editing = word } label: {
+                                HStack {
+                                    Text(word.english).font(.system(.title3, design: .serif)).foregroundStyle(.primary)
+                                    Spacer(minLength: 12)
+                                    Text(word.arabic).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                        .environment(\.layoutDirection, .rightToLeft)
+                                }
+                                .padding(18).background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                            }
+                        }
+                    }
+                }
+                .padding(22)
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle("Vocalima").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) { VocalimaBrandTitle() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 16) {
+                        AppearanceButton()
+                        Button { adding = true } label: { Image(systemName: "plus.circle.fill").font(.title2) }
+                            .accessibilityLabel("Add a word")
+                    }
+                }
+            }
+            .sheet(isPresented: $adding) { WordEditor() }
+            .sheet(item: $editing) { WordEditor(existing: $0) }
+        }
+    }
+}
+
+struct VocabularyWordsView: View {
+    @EnvironmentObject private var store: WordStore
+    @State private var query = ""
+    @State private var adding = false
+    @State private var editing: Word?
+    private var visibleWords: [Word] {
+        store.collection.words.filter { query.isEmpty || $0.english.localizedCaseInsensitiveContains(query) || $0.arabic.contains(query) }
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    TimelineView(.periodic(from: .now, by: 60)) { context in
-                        if let word = store.collection.word(for: context.date) {
-                            WordCard(word: word, ink: store.widgetSettings.textColor,
-                                     accent: store.widgetSettings.textColor.opacity(0.8))
-                                .padding(24)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(store.widgetSettings.backgroundColor, in: RoundedRectangle(cornerRadius: 24))
-                        } else {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Image(systemName: "text.book.closed").font(.largeTitle)
-                                    .foregroundStyle(store.widgetSettings.textColor.opacity(0.8))
-                                Text("A little word.\nAn everyday habit.")
-                                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
-                                Text("Add your first English word. Its Arabic meaning and an example will appear here and on your widget.")
-                                    .foregroundStyle(store.widgetSettings.textColor.opacity(0.8))
-                                Button("Add a word") { adding = true }
-                                    .buttonStyle(.borderedProminent).tint(store.widgetSettings.textColor)
-                                    .foregroundStyle(store.widgetSettings.backgroundColor)
-                            }
-                            .padding(24).frame(maxWidth: .infinity, alignment: .leading)
-                            .foregroundStyle(store.widgetSettings.textColor)
-                            .background(store.widgetSettings.backgroundColor, in: RoundedRectangle(cornerRadius: 24))
-                        }
+                Section("\(store.collection.words.count) saved words") {
+                    if visibleWords.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(query.isEmpty ? "Room for your first word." : "No matching words.").font(.headline)
+                            if query.isEmpty { Button("Add a word") { adding = true } }
+                        }.padding(.vertical, 16)
                     }
-                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                }
-
-                Section {
-                    ForEach(store.collection.words) { word in
+                    ForEach(visibleWords) { word in
                         Button { editing = word } label: {
-                            HStack(alignment: .center, spacing: 16) {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(word.english).font(.headline).foregroundStyle(.primary)
-                                    Text(word.arabic).font(.subheadline).foregroundStyle(.secondary)
-                                        .lineLimit(1).environment(\.layoutDirection, .rightToLeft)
-                                        .environment(\.locale, Locale(identifier: "ar"))
-                                }
-                                Spacer(minLength: 0)
-                                Image(systemName: "pencil").foregroundStyle(.secondary)
-                                    .accessibilityHidden(true)
-                            }
-                            .padding(.vertical, 4)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(word.english).font(.system(.title2, design: .serif)).foregroundStyle(.primary)
+                                Text(word.arabic).foregroundStyle(.secondary).environment(\.layoutDirection, .rightToLeft)
+                                Text(word.example).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                            }.padding(.vertical, 8)
                         }
                     }
                     .onDelete { offsets in
-                        let ids = Set(offsets.map { store.collection.words[$0].id })
-                        store.delete(ids: ids)
-                    }
-                } header: {
-                    Text("Your words · \(store.collection.words.count)")
-                } footer: {
-                    if !store.collection.words.isEmpty {
-                        Text("A different saved word each day. Your list repeats after the last word.")
-                    }
-                }
-
-                Section {
-                    Button { widgetHelp = true } label: {
-                        Label("Add to your Home Screen", systemImage: "square.grid.2x2")
+                        let words = visibleWords
+                        store.delete(ids: Set(offsets.map { words[$0].id }))
                     }
                 }
             }
-            .navigationTitle("Vocalima")
-            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, prompt: "Find a word")
+            .navigationTitle("My words")
             .toolbar {
-                ToolbarItem(placement: .principal) { VocalimaBrandTitle() }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { adding = true } label: {
-                        Image(systemName: "plus.circle.fill").font(.title2)
-                    }.accessibilityLabel("Add a word")
+                    Button { adding = true } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Add a word")
                 }
             }
             .sheet(isPresented: $adding) { WordEditor() }
-            .sheet(item: $editing) { word in WordEditor(existing: word) }
-            .sheet(isPresented: $widgetHelp) {
-                NavigationStack {
-                    List {
-                        Section("On your iPhone") {
-                            Text("1. Touch and hold an empty area on your Home Screen.")
-                            Text("2. Tap Edit, then Add Widget (or the + button on older iOS versions).")
-                            Text("3. Search for Vocalima.")
-                            Text("4. Choose the medium or large widget, then tap Add Widget.")
-                        }
-                        Section {
-                            Text("The widget uses your saved words and works offline. Each day it is scheduled to show the next word; iOS controls the exact refresh time.")
-                        }
-                    }
-                    .navigationTitle("Your daily widget")
-                    .toolbar { Button("Done") { widgetHelp = false } }
-                }
-            }
-            .alert("Couldn’t update your words", isPresented: Binding(
-                get: { store.error != nil }, set: { if !$0 { store.error = nil } }
-            )) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active { store.reload() }
-            }
+            .sheet(item: $editing) { WordEditor(existing: $0) }
         }
-        .tint(store.widgetSettings.appAccentColor)
+    }
+}
+
+struct AppearanceButton: View {
+    @AppStorage("vocalima.darkAppearance") private var dark = false
+    var body: some View {
+        Button { dark.toggle() } label: { Image(systemName: dark ? "sun.max" : "moon") }
+            .accessibilityLabel(dark ? "Switch to light appearance" : "Switch to dark appearance")
     }
 }
 
@@ -186,6 +229,10 @@ struct WidgetSettingsView: View {
                 } header: { Text("Style colour") } footer: {
                     Text("Applies to the app’s accents and widget background. The pomegranate logo always keeps its original colours.")
                 }
+                Section {
+                    Text("To add the widget, touch and hold your iPhone Home Screen, choose Edit → Add Widget, search for Vocalima, and choose Medium or Large.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Section("Widget preview") {
                     WidgetContent(word: store.collection.word(for: .now), settings: store.widgetSettings,
                                   compact: store.widgetSettings.preferredSize == .medium)
@@ -197,9 +244,6 @@ struct WidgetSettingsView: View {
             }
             .navigationTitle("Settings")
             .toolbar { ToolbarItem(placement: .principal) { VocalimaBrandTitle() } }
-            .alert("Couldn’t save settings", isPresented: Binding(
-                get: { store.error != nil }, set: { if !$0 { store.error = nil } }
-            )) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
         }
     }
 }

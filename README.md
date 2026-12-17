@@ -2,13 +2,17 @@
 
 A small native iPhone app and Home Screen widget. Add an English word, automatically look up its Arabic meaning and a usage example, review, and save. The widget shows one of your saved words each day.
 
+## Install the real app from Windows
+
+Follow [the native installation guide](INSTALL_IPHONE.md). GitHub builds the real SwiftUI app and widget into an IPA; AltStore Classic on your Windows PC signs and installs it using your Apple account. No App Store publication is required. Free-account installations require refreshing within seven days. The workflow is currently being checked; only a successful run produces the package.
+
 ## Try the design on your iPhone
 
 [Open the interactive Vocalima design preview](https://vocalima-design-azmi.sinceregazelle2.chatgpt.site). Open the link in Safari and sign in with the same ChatGPT account if prompted. You can add/edit/delete words, search the list, change light/dark appearance, and configure widget size and app style colour in Settings. No Apple Developer membership is needed for this browser preview.
 
-The preview starts with zero words and stores changes in that browser. Old unedited demo entries are removed on upgrade; added and edited words are kept. It is an interactive design prototype; it does not install a native iOS widget or run Apple's on-device model. The native SwiftUI screens still need to be updated to match the chosen design. The preview source is in [DesignPreview/index.html](DesignPreview/index.html).
+The preview starts with zero words and stores changes in that browser. Old unedited demo entries are removed on upgrade; added and edited words are kept. It is an interactive design prototype; it does not install a native iOS widget or run Apple's on-device model. The native app now has the same Home, My Words, and Settings structure, fixed pomegranate branding, style controls, and light/dark appearance. Native compilation and physical-device behavior are checked separately from the browser preview. The preview source is in [DesignPreview/index.html](DesignPreview/index.html).
 
-To test the real native app and WidgetKit extension, the next stage is a signed iOS build. A cloud macOS builder can compile the GitHub project without you owning a Mac. TestFlight distribution requires Apple Developer Program membership and signing configuration; no native build or TestFlight upload has been completed yet.
+For local native testing, use the IPA and AltStore route above. GitHub’s hosted Mac compiles the project without you owning a Mac. TestFlight is an optional later distribution route that requires Apple Developer Program membership; it is not needed for the current free sideloading route.
 
 ## Open the native project
 
