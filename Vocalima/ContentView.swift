@@ -72,7 +72,7 @@ struct ContentView: View {
                     }
                 }
             }
-            .navigationTitle("WordDay")
+            .navigationTitle("Vocalima")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { adding = true } label: {
@@ -88,7 +88,7 @@ struct ContentView: View {
                         Section("On your iPhone") {
                             Text("1. Touch and hold an empty area on your Home Screen.")
                             Text("2. Tap Edit, then Add Widget (or the + button on older iOS versions).")
-                            Text("3. Search for WordDay.")
+                            Text("3. Search for Vocalima.")
                             Text("4. Choose the medium or large widget, then tap Add Widget.")
                         }
                         Section {

@@ -53,9 +53,9 @@ struct DailyWidgetView: View {
                 WordCard(word: word, compact: family == .systemMedium)
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Label("WordDay", systemImage: "text.book.closed")
+                    Label("Vocalima", systemImage: "text.book.closed")
                         .font(.headline).foregroundStyle(WordStyle.mint)
-                    Text(entry.storageUnavailable ? "Open WordDay to reconnect your words." : "Your next word starts here.")
+                    Text(entry.storageUnavailable ? "Open Vocalima to reconnect your words." : "Your next word starts here.")
                         .font(.system(.title2, design: .serif))
                     Text(entry.storageUnavailable ? "Shared storage needs attention." : "Tap to add your first word.")
                         .font(.subheadline).foregroundStyle(.white.opacity(0.75))
@@ -65,19 +65,19 @@ struct DailyWidgetView: View {
             }
         }
         .containerBackground(WordStyle.navy, for: .widget)
-        .widgetURL(URL(string: "wordday://today"))
+        .widgetURL(URL(string: "vocalima://today"))
     }
 }
 
 @main
-struct WordDayWidget: Widget {
+struct VocalimaWidget: Widget {
     let kind = WordStorage.widgetKind
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: DailyProvider()) { entry in
             DailyWidgetView(entry: entry)
         }
-        .configurationDisplayName("A word a day")
+        .configurationDisplayName("Vocalima")
         .description("Your English word, its Arabic meaning, and a simple example.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }

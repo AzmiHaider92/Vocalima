@@ -1,5 +1,5 @@
 // Run on a Mac from the project directory:
-// swiftc Shared/Word.swift Tests/main.swift -o /tmp/wordday-checks && /tmp/wordday-checks
+// swiftc Shared/Word.swift Tests/main.swift -o /tmp/vocalima-checks && /tmp/vocalima-checks
 import Foundation
 
 var calendar = Calendar(identifier: .gregorian)

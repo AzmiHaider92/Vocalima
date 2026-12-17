@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct WordDayApp: App {
+struct VocalimaApp: App {
     @StateObject private var store = WordStore()
 
     var body: some Scene {

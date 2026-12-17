@@ -20,37 +20,37 @@
 		"E061955A74A4A916740A7835" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "WordDay/WordDayApp.swift";
+			"path" = "Vocalima/VocalimaApp.swift";
 			"sourceTree" = "<group>";
 		};
 		"0400F6229EF3C5AFDED0CFE0" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "WordDay/ContentView.swift";
+			"path" = "Vocalima/ContentView.swift";
 			"sourceTree" = "<group>";
 		};
 		"B0DFB069D44216374568D606" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "WordDay/WordEditor.swift";
+			"path" = "Vocalima/WordEditor.swift";
 			"sourceTree" = "<group>";
 		};
 		"DC20F7974523AB915BEB39E7" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "WordDay/LookupService.swift";
+			"path" = "Vocalima/LookupService.swift";
 			"sourceTree" = "<group>";
 		};
 		"BB5BE9C823A4CCB7F961B676" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "sourcecode.swift";
-			"path" = "WordDayWidget/WordDayWidget.swift";
+			"path" = "VocalimaWidget/VocalimaWidget.swift";
 			"sourceTree" = "<group>";
 		};
 		"CBAB3D332245DE627AE58645" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "folder.assetcatalog";
-			"path" = "WordDay/Assets.xcassets";
+			"path" = "Vocalima/Assets.xcassets";
 			"sourceTree" = "<group>";
 		};
 		"6271DAC390CCC3E0AE998628" = {
@@ -68,25 +68,25 @@
 		"4C06D956C8563C1E2814C03B" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.plist.xml";
-			"path" = "WordDay/Info.plist";
+			"path" = "Vocalima/Info.plist";
 			"sourceTree" = "<group>";
 		};
 		"D52A138C0F73B929841F5108" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.plist.entitlements";
-			"path" = "WordDay/WordDay.entitlements";
+			"path" = "Vocalima/Vocalima.entitlements";
 			"sourceTree" = "<group>";
 		};
 		"AD18F451B9EB30801E1F32DD" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.plist.xml";
-			"path" = "WordDayWidget/Info.plist";
+			"path" = "VocalimaWidget/Info.plist";
 			"sourceTree" = "<group>";
 		};
 		"B628969885E1F12AD4C7AF94" = {
 			"isa" = "PBXFileReference";
 			"lastKnownFileType" = "text.plist.entitlements";
-			"path" = "WordDayWidget/WordDayWidget.entitlements";
+			"path" = "VocalimaWidget/VocalimaWidget.entitlements";
 			"sourceTree" = "<group>";
 		};
 		"DD81EAB323196834D5267568" = {
@@ -99,14 +99,14 @@
 			"isa" = "PBXFileReference";
 			"explicitFileType" = "wrapper.application";
 			"includeInIndex" = 0;
-			"path" = "WordDay.app";
+			"path" = "Vocalima.app";
 			"sourceTree" = "BUILT_PRODUCTS_DIR";
 		};
 		"D1FC3980C62A8D20F6C0FFF0" = {
 			"isa" = "PBXFileReference";
 			"explicitFileType" = "wrapper.app-extension";
 			"includeInIndex" = 0;
-			"path" = "WordDayWidgetExtension.appex";
+			"path" = "VocalimaWidgetExtension.appex";
 			"sourceTree" = "BUILT_PRODUCTS_DIR";
 		};
 		"5151B46607EBC8890D8DFCC2" = {
@@ -333,8 +333,8 @@
 				"CURRENT_PROJECT_VERSION" = "1";
 				"MARKETING_VERSION" = "1.0";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "$(BASE_BUNDLE_ID)";
-				"INFOPLIST_FILE" = "WordDay/Info.plist";
-				"CODE_SIGN_ENTITLEMENTS" = "WordDay/WordDay.entitlements";
+				"INFOPLIST_FILE" = "Vocalima/Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Vocalima/Vocalima.entitlements";
 				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG $(inherited)";
@@ -352,8 +352,8 @@
 				"CURRENT_PROJECT_VERSION" = "1";
 				"MARKETING_VERSION" = "1.0";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "$(BASE_BUNDLE_ID)";
-				"INFOPLIST_FILE" = "WordDay/Info.plist";
-				"CODE_SIGN_ENTITLEMENTS" = "WordDay/WordDay.entitlements";
+				"INFOPLIST_FILE" = "Vocalima/Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "Vocalima/Vocalima.entitlements";
 				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
 			};
@@ -379,8 +379,8 @@
 				"CURRENT_PROJECT_VERSION" = "1";
 				"MARKETING_VERSION" = "1.0";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "$(BASE_BUNDLE_ID).widget";
-				"INFOPLIST_FILE" = "WordDayWidget/Info.plist";
-				"CODE_SIGN_ENTITLEMENTS" = "WordDayWidget/WordDayWidget.entitlements";
+				"INFOPLIST_FILE" = "VocalimaWidget/Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "VocalimaWidget/VocalimaWidget.entitlements";
 				"APPLICATION_EXTENSION_API_ONLY" = "YES";
 				"SKIP_INSTALL" = "YES";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
@@ -399,8 +399,8 @@
 				"CURRENT_PROJECT_VERSION" = "1";
 				"MARKETING_VERSION" = "1.0";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "$(BASE_BUNDLE_ID).widget";
-				"INFOPLIST_FILE" = "WordDayWidget/Info.plist";
-				"CODE_SIGN_ENTITLEMENTS" = "WordDayWidget/WordDayWidget.entitlements";
+				"INFOPLIST_FILE" = "VocalimaWidget/Info.plist";
+				"CODE_SIGN_ENTITLEMENTS" = "VocalimaWidget/VocalimaWidget.entitlements";
 				"APPLICATION_EXTENSION_API_ONLY" = "YES";
 				"SKIP_INSTALL" = "YES";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
@@ -429,8 +429,8 @@
 			);
 			"dependencies" = (
 			);
-			"name" = "WordDayWidgetExtension";
-			"productName" = "WordDayWidgetExtension";
+			"name" = "VocalimaWidgetExtension";
+			"productName" = "VocalimaWidgetExtension";
 			"productReference" = "D1FC3980C62A8D20F6C0FFF0";
 			"productType" = "com.apple.product-type.app-extension";
 		};
@@ -439,7 +439,7 @@
 			"containerPortal" = "98F54143AB4E86B28C3AFEE0";
 			"proxyType" = 1;
 			"remoteGlobalIDString" = "FAD79F600E79F84B420BD567";
-			"remoteInfo" = "WordDayWidgetExtension";
+			"remoteInfo" = "VocalimaWidgetExtension";
 		};
 		"1613C38E33A99678D0BF7BA0" = {
 			"isa" = "PBXTargetDependency";
@@ -460,8 +460,8 @@
 			"dependencies" = (
 				"1613C38E33A99678D0BF7BA0",
 			);
-			"name" = "WordDay";
-			"productName" = "WordDay";
+			"name" = "Vocalima";
+			"productName" = "Vocalima";
 			"productReference" = "4E783A9E10D2A8ABA38CD11C";
 			"productType" = "com.apple.product-type.application";
 		};

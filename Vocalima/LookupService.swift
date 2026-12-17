@@ -123,7 +123,7 @@ enum LookupService {
         var request = URLRequest(url: url)
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("WordDay/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("Vocalima/1.0", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         try Task.checkCancellation()
         guard let http = response as? HTTPURLResponse else { throw LookupError.unavailable }

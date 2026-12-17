@@ -73,7 +73,7 @@ enum StorageError: LocalizedError {
 }
 
 enum WordStorage {
-    static let widgetKind = "WordDayWidget"
+    static let widgetKind = "VocalimaWidget"
 
     static func fileURL() throws -> URL {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String,
