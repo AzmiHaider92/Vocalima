@@ -1,0 +1,29 @@
+# Vocalima interactive design preview
+
+Live private preview: https://vocalima-design-azmi.sinceregazelle2.chatgpt.site
+
+This directory contains a self-contained HTML/CSS/JavaScript prototype for trying Vocalima's visual design on a phone or computer. It is separate from the SwiftUI app and WidgetKit extension. Once the design is agreed, apply it to the native screens.
+
+## Try it
+
+Open the live link in Safari on your iPhone. Try adding **resilient**, **serendipity**, or **eloquent**; these have built-in examples for immediate design testing. Search, edit, delete, switch appearance, and compare widget sizes. You can start with your own list using the sample-list control.
+
+For local editing, from the repository root run:
+
+```sh
+python3 -m http.server 8080 --directory DesignPreview
+```
+
+Then visit http://localhost:8080. No dependencies or build command are required.
+
+## Scope and limits
+
+- Mobile and desktop layouts, light/dark appearance, daily card, saved-word list, add/edit dialog, and medium/large widget illustrations.
+- Vocabulary and theme are stored with localStorage in the current browser. This is not synchronized with the native app or other devices.
+- A small curated word set fills instantly. Other lookups request Free Dictionary API and MyMemory from the browser; availability, CORS, rate limits, and dictionary coverage can affect results. Missing results can be entered manually. Browser lookup does not use Apple Foundation Models.
+- Widget visuals are previews; a webpage cannot install a WidgetKit Home Screen widget.
+- This prototype is a starting visual direction. It has not yet been ported to the native SwiftUI views.
+
+## Checks performed
+
+JavaScript syntax was checked. Browser checks covered automatic sample lookup, saving, same-day word stability, list search, deletion, widget size switching, light/dark appearance, and the 390px-wide mobile layout and form. No physical iPhone Safari or native iOS test was run.
