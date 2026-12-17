@@ -1,0 +1,71 @@
+# WordDay
+
+A small native iPhone app and Home Screen widget. Add an English word, automatically look up its Arabic meaning and a usage example, review, and save. The widget shows one of your saved words each day.
+
+## Open it
+
+1. Unzip this folder on a Mac with a current Xcode with an iOS SDK that supports your phone’s installed iOS version. For your iPhone 17e on iOS 27.2.1, use an Xcode release that supports that device and OS.
+2. Open `WordDay.xcodeproj`. Choose the **WordDay** scheme and an iPhone simulator, then press Run.
+3. Add a word in the app. On the simulator Home Screen, touch and hold, choose **Edit → Add Widget**, search for **WordDay**, and add the medium or large widget.
+
+No package installation, API key, backend, or app user account is needed for word lookup. Build with Xcode 26 or later to include on-device example generation; earlier SDKs exclude that optional integration. For your phone, use a current compatible Xcode. Enable Apple Intelligence in Settings and let its model finish downloading. Apple Intelligence may require your device and Siri to use a supported language such as English; Arabic meanings still use the separate translation service.
+
+## Install on your iPhone
+
+1. In `Config.xcconfig`, change `BASE_BUNDLE_ID` to a unique reverse-domain identifier if the default is unavailable. This also derives the App Group identifier.
+2. Select the **WordDay** target in Xcode → **Signing & Capabilities**. Select your development team and enable automatic signing. Do the same for **WordDayWidgetExtension**. If needed, remove the empty `DEVELOPMENT_TEAM` entry in `Config.xcconfig` before selecting the team.
+3. Enable **App Groups** on both targets, register the group matching `APP_GROUP_IDENTIFIER` (by default `group.com.azmi.wordday`), and check that same group for both targets. Xcode must provision this entitlement for the selected team. App Groups are a developer capability; a free Personal Team may not support them. Use an eligible Apple Developer Program team for device provisioning, or try the simulator first.
+4. Connect your iPhone, enable Developer Mode if requested, select it as the run destination, and press Run. This app requires iOS 17 or later.
+5. Open WordDay once and save a word. Add its widget using the steps above.
+
+This is a source project, not an installable or signed IPA. TestFlight or App Store distribution requires signing, the appropriate Apple developer membership, and Apple's distribution workflow. No submission has been made.
+
+## How it behaves
+
+- **Add:** enter one English word and tap **Find meaning and example** (or Search on the keyboard). Review the fields, edit if needed, then Save.
+- **Daily word:** the first word appears immediately. Words rotate in order at local calendar-day boundaries and repeat after the last word.
+- **Stable today:** adding a word preserves the current word and appends the new word to the waiting list. Removing today's word advances to the next remaining word.
+- **Edit/delete:** tap a saved word to edit it; swipe left to delete it.
+- **Widget:** medium and large sizes include the English word, Arabic meaning, and example. Tap to open the app. Smaller sizes are intentionally omitted so the sentence has space.
+- **Offline:** lookup requires internet. Once saved, words and examples are stored in the app's shared on-device container; the widget performs no network requests.
+- **Refresh:** WidgetKit receives 14 days of scheduled entries and a request for the following timeline. Saving or deleting a word requests a fresh timeline. iOS ultimately controls when a widget refreshes, so a change exactly at midnight is not guaranteed. Changes of time zone can also wait for a system reload or the next app launch.
+
+## Automatic lookup and its limits
+
+[Free Dictionary API](https://dictionaryapi.dev/) supplies definitions and real usage examples. On an eligible device with Apple Intelligence available (including iPhone 17e), the app uses Apple’s Foundation Models framework to generate one short English example using the selected dictionary sense. It checks the returned text for length and presence of the word. If generation is unavailable or fails, the app falls back to the shortest available dictionary example containing the word. It translates the selected sense’s definition into Arabic using [MyMemory](https://mymemory.translated.net/). The Arabic field is therefore usually a definition rather than a one-word translation. Very long definitions (over MyMemory's 500-byte input limit) fall back to translating the word itself.
+
+These are public services with coverage and usage limits. Some words have no suitable dictionary example; on-device generation can be unavailable or fail. Translations and generated examples can be imperfect, and fallback dictionary examples are not guaranteed to be beginner-level. The app shows missing results explicitly and lets you fill or correct the fields; it does not invent an example or silently save an error as a translation. An unknown word must still have a dictionary entry to use automatic lookup. This is a first version with editable results, rather than a guarantee of coverage for every word.
+
+Lookup shares the queried word with Free Dictionary API and a selected English definition (or the word) with MyMemory. Saved vocabulary is not uploaded by WordDay. Sentence generation runs on-device when Apple Intelligence is available; it is not sent to a model service by the app. Requests to the dictionary and translation service use HTTPS. The app makes no request to MyMemory's contribution endpoint. Third-party services have their own logging and terms.
+
+Dictionary source and license links are retained with saved entries and shown in the editor. Translation attribution appears there too. Review provider terms and privacy disclosures before distributing publicly.
+
+## Structure
+
+- `WordDay/`: SwiftUI app, add/edit form, dictionary and translation requests.
+- `WordDayWidget/`: WidgetKit extension and precomputed daily timeline.
+- `Shared/`: shared model, calendar-day rotation, atomic file storage, word-card layout.
+- `Config.xcconfig`: shared bundle prefix, App Group, iOS deployment version, signing defaults.
+- `Tests/main.swift`: core checks runnable on a Mac without a simulator.
+
+## Validation
+
+The project was prepared in a Linux workspace without Xcode or Swift. An iOS build, simulator run, VoiceOver check, signing, and physical-device widget test have **not** been performed. Swift syntax, the Xcode project structure, file references, shared target membership, plist configuration, and assets were checked. Live dictionary requests returned definitions and examples, and a standalone translation request returned Arabic. A subsequent translation request hit HTTP 429 (rate limiting), so full online flow reliability is not verified. On-device generation has not been run here. The core Swift checks are provided for execution on your Mac:
+
+```sh
+swiftc Shared/Word.swift Tests/main.swift -o /tmp/wordday-checks
+/tmp/wordday-checks
+```
+
+They cover calendar-day rotation across both daylight-saving transitions, same-day stability, appending words, editing, deletion, case-insensitive duplicates, and Arabic JSON round trips.
+
+After opening in Xcode, also verify: initial empty widget, adding the first word, a second word preserving today, opening from the widget, editing/removal updating the widget, no-network lookup, an unknown word, no-example results, large text, and Arabic display.
+
+## Platform and service references
+
+- [Apple: Generating content with Foundation Models](https://developer.apple.com/documentation/foundationmodels/generating-content-and-performing-tasks-with-foundation-models)
+- [Apple: Compatible on-device models](https://developer.apple.com/documentation/foundationmodels/detecting-available-apple-foundation-models)
+- [Apple: Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)
+- [Apple: Configuring App Groups](https://developer.apple.com/documentation/xcode/configuring-app-groups)
+- [Apple: Developer account overview](https://developer.apple.com/help/account/basics/about-your-developer-account)
+- [MyMemory API specifications](https://mymemory.translated.net/doc/spec.php)
