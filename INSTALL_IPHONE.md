@@ -4,6 +4,8 @@ This installs the compiled SwiftUI app and WidgetKit extension. It does not use 
 
 ## 1. Get the native package
 
+The first native build succeeded: [build #3](https://github.com/AzmiHaider92/Vocalima/actions/runs/50099683310), using Xcode 26.6. It contains the compiled arm64 app and widget. On-device installation and shared storage still need testing with your Apple account.
+
 Open [Build iPhone app](https://github.com/AzmiHaider92/Vocalima/actions/workflows/ios-build.yml). After a successful run, download the **Vocalima-iPhone** artifact and extract its ZIP to obtain `Vocalima.ipa`. The package must still be signed for your own Apple account by AltStore before iOS can run it. The workflow does not contain Apple credentials.
 
 GitHub builds on a hosted Mac. You can keep editing the source from Windows; pushes that change native files create a new package. GitHub runner usage is subject to your account's included minutes and configured billing limits.

@@ -4,7 +4,7 @@ A small native iPhone app and Home Screen widget. Add an English word, automatic
 
 ## Install the real app from Windows
 
-Follow [the native installation guide](INSTALL_IPHONE.md). GitHub builds the real SwiftUI app and widget into an IPA; AltStore Classic on your Windows PC signs and installs it using your Apple account. No App Store publication is required. Free-account installations require refreshing within seven days. The workflow is currently being checked; only a successful run produces the package.
+Follow [the native installation guide](INSTALL_IPHONE.md). GitHub builds the real SwiftUI app and widget into an IPA; AltStore Classic on your Windows PC signs and installs it using your Apple account. No App Store publication is required. Free-account installations require refreshing within seven days. The first native build passed on the hosted Intel Mac runner using Xcode 26.6. Download the IPA artifact from a successful run; only AltStore or Apple signing makes it installable on your own device.
 
 ## Try the design on your iPhone
 
@@ -68,7 +68,7 @@ The user-supplied pomegranate image is kept unchanged in `Branding/icon.webp`. T
 
 ## Validation
 
-The project was prepared in a Linux workspace without Xcode or Swift. An iOS build, simulator run, VoiceOver check, signing, and physical-device widget test have **not** been performed. Swift syntax, the Xcode project structure, file references, shared target membership, plist configuration, and assets were checked. Live dictionary requests returned definitions and examples, and a standalone translation request returned Arabic. A subsequent translation request hit HTTP 429 (rate limiting), so full online flow reliability is not verified. On-device generation has not been run here. The core Swift checks are provided for execution on your Mac:
+The source is edited in a Linux workspace. The native arm64 app and embedded widget **compiled successfully on GitHub’s macos-26-intel runner with Xcode 26.6** in [build #3](https://github.com/AzmiHaider92/Vocalima/actions/runs/50099683310). The core Swift checks passed on that Mac. The packaged IPA was checked for archive integrity, arm64 binaries, widget embedding, and the shared App Group declaration. Device-specific Apple signing, simulator UI execution, VoiceOver checks, and physical-device widget tests have **not** been performed. Swift syntax, the Xcode project structure, file references, shared target membership, plist configuration, and assets were checked. Live dictionary requests returned definitions and examples, and a standalone translation request returned Arabic. A subsequent translation request hit HTTP 429 (rate limiting), so full online flow reliability is not verified. On-device generation has not been run here. The core Swift checks are provided for execution on your Mac:
 
 ```sh
 swiftc Shared/Word.swift Tests/main.swift -o /tmp/vocalima-checks
