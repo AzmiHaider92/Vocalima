@@ -1,0 +1,55 @@
+name: Build iPhone app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Vocalima/**'
+      - 'VocalimaWidget/**'
+      - 'Shared/**'
+      - 'Tests/**'
+      - 'Vocalima.xcodeproj/**'
+      - 'Config.xcconfig'
+      - 'scripts/build-ipa.sh'
+      - '.github/workflows/ios-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build native app and widget
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Check vocabulary and preference logic
+        run: |
+          swiftc Shared/Word.swift Tests/main.swift -o "$RUNNER_TEMP/vocalima-checks"
+          "$RUNNER_TEMP/vocalima-checks"
+      - name: Build and package for AltStore
+        run: bash scripts/build-ipa.sh
+      - name: Save native iPhone package
+        uses: actions/upload-artifact@v6
+        with:
+          name: Vocalima-iPhone
+          path: build/Vocalima.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Save build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: native-build-diagnostics
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 3
