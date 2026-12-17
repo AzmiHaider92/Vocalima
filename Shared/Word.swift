@@ -1,0 +1,96 @@
+import Foundation
+
+struct Word: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var english: String
+    var arabic: String
+    var example: String
+    var partOfSpeech: String = ""
+    var sourceURL: String = ""
+    var licenseName: String = ""
+    var licenseURL: String = ""
+    var exampleIsGenerated: Bool? = nil
+
+    static let preview = Word(
+        english: "resilient", arabic: "قادر على التعافي وتجاوز الصعوبات",
+        example: "She stayed resilient during a difficult year.", partOfSpeech: "adjective"
+    )
+}
+
+struct WordCollection: Codable {
+    var words: [Word] = []
+    var anchor = Date()
+
+    func dayOffset(for date: Date, calendar: Calendar = .current) -> Int {
+        max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: anchor),
+                                     to: calendar.startOfDay(for: date)).day ?? 0)
+    }
+
+    func word(for date: Date, calendar: Calendar = .current) -> Word? {
+        guard !words.isEmpty else { return nil }
+        return words[dayOffset(for: date, calendar: calendar) % words.count]
+    }
+
+    // Rebase the rotation before changing the list, so adding a word does not
+    // replace today's word or reorder the words that are already waiting.
+    mutating func rebase(at date: Date, calendar: Calendar = .current) {
+        if !words.isEmpty {
+            let offset = dayOffset(for: date, calendar: calendar) % words.count
+            words = Array(words[offset...]) + Array(words[..<offset])
+        }
+        anchor = calendar.startOfDay(for: date)
+    }
+
+    mutating func upsert(_ word: Word, at date: Date = Date()) throws {
+        guard !words.contains(where: {
+            $0.id != word.id && $0.english.caseInsensitiveCompare(word.english) == .orderedSame
+        }) else { throw StorageError.duplicate }
+        rebase(at: date)
+        if let index = words.firstIndex(where: { $0.id == word.id }) {
+            words[index] = word
+        } else {
+            words.append(word)
+        }
+    }
+
+    mutating func remove(ids: Set<UUID>, at date: Date = Date()) {
+        rebase(at: date)
+        words.removeAll { ids.contains($0.id) }
+    }
+}
+
+enum StorageError: LocalizedError {
+    case appGroupUnavailable, duplicate
+
+    var errorDescription: String? {
+        switch self {
+        case .appGroupUnavailable:
+            return "Shared storage is unavailable. Enable the same App Group for both targets in Xcode, then reinstall the app."
+        case .duplicate:
+            return "This word is already in your list."
+        }
+    }
+}
+
+enum WordStorage {
+    static let widgetKind = "WordDayWidget"
+
+    static func fileURL() throws -> URL {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String,
+              let container = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: group
+              ) else { throw StorageError.appGroupUnavailable }
+        return container.appendingPathComponent("words.json")
+    }
+
+    static func load() throws -> WordCollection {
+        let url = try fileURL()
+        guard FileManager.default.fileExists(atPath: url.path) else { return WordCollection() }
+        return try JSONDecoder().decode(WordCollection.self, from: Data(contentsOf: url))
+    }
+
+    static func save(_ collection: WordCollection) throws {
+        let data = try JSONEncoder().encode(collection)
+        try data.write(to: fileURL(), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}

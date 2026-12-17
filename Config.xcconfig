@@ -1,0 +1,8 @@
+// Choose your own unique bundle prefix before signing on a real device.
+BASE_BUNDLE_ID = com.azmi.wordday
+APP_GROUP_IDENTIFIER = group.$(BASE_BUNDLE_ID)
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+SWIFT_VERSION = 5.0
+CODE_SIGN_STYLE = Automatic
+// Set your team using Signing & Capabilities in Xcode, for both targets.
+DEVELOPMENT_TEAM =
