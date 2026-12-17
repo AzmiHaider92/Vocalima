@@ -2,7 +2,9 @@
 
 Live private preview: https://vocalima-design-azmi.sinceregazelle2.chatgpt.site
 
-This directory contains a self-contained HTML/CSS/JavaScript prototype for trying Vocalima's visual design on a phone or computer. It is separate from the SwiftUI app and WidgetKit extension. Once the design is agreed, apply it to the native screens.
+This directory contains an HTML/CSS/JavaScript prototype for trying Vocalima's visual design on a phone or computer. It is separate from the SwiftUI app and WidgetKit extension. Once the design is agreed, apply it to the native screens.
+
+`index.html` displays a 390 × 844 interactive phone viewport inside a device frame on desktop. It scales the frame to fit the browser window. `app.html` contains the app UI. On narrow phone screens, the entry page opens `app.html` directly so the device controls its own viewport and keyboard.
 
 ## Try it
 
@@ -18,7 +20,7 @@ Then visit http://localhost:8080. No dependencies or build command are required.
 
 ## Scope and limits
 
-- Mobile and desktop layouts, light/dark appearance, daily card, saved-word list, add/edit dialog, and medium/large widget illustrations.
+- An iPhone-sized desktop frame and full-screen mobile layout, light/dark appearance, daily card, saved-word list, add/edit dialog, and medium/large widget illustrations.
 - Vocabulary and theme are stored with localStorage in the current browser. This is not synchronized with the native app or other devices.
 - A small curated word set fills instantly. Other lookups request Free Dictionary API and MyMemory from the browser; availability, CORS, rate limits, and dictionary coverage can affect results. Missing results can be entered manually. Browser lookup does not use Apple Foundation Models.
 - Widget visuals are previews; a webpage cannot install a WidgetKit Home Screen widget.
