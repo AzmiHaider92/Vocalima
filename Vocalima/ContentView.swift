@@ -2,12 +2,13 @@ import SwiftUI
 import UIKit
 
 struct ContentView: View {
+    @EnvironmentObject private var store: WordStore
     var body: some View {
         TabView {
             VocabularyHomeView().tabItem { Label("Home", systemImage: "sun.max") }
             WidgetSettingsView().tabItem { Label("Settings", systemImage: "gearshape") }
         }
-        .tint(Color(red: 0.38, green: 0.31, blue: 0.79))
+        .tint(store.widgetSettings.appAccentColor)
     }
 }
 
@@ -24,25 +25,26 @@ struct VocabularyHomeView: View {
                 Section {
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         if let word = store.collection.word(for: context.date) {
-                            WordCard(word: word)
+                            WordCard(word: word, ink: store.widgetSettings.textColor,
+                                     accent: store.widgetSettings.textColor.opacity(0.8))
                                 .padding(24)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(WordStyle.navy, in: RoundedRectangle(cornerRadius: 24))
+                                .background(store.widgetSettings.backgroundColor, in: RoundedRectangle(cornerRadius: 24))
                         } else {
                             VStack(alignment: .leading, spacing: 16) {
                                 Image(systemName: "text.book.closed").font(.largeTitle)
-                                    .foregroundStyle(WordStyle.mint)
+                                    .foregroundStyle(store.widgetSettings.textColor.opacity(0.8))
                                 Text("A little word.\nAn everyday habit.")
                                     .font(.system(.largeTitle, design: .serif, weight: .semibold))
                                 Text("Add your first English word. Its Arabic meaning and an example will appear here and on your widget.")
-                                    .foregroundStyle(.white.opacity(0.8))
+                                    .foregroundStyle(store.widgetSettings.textColor.opacity(0.8))
                                 Button("Add a word") { adding = true }
-                                    .buttonStyle(.borderedProminent).tint(WordStyle.mint)
-                                    .foregroundStyle(WordStyle.navy)
+                                    .buttonStyle(.borderedProminent).tint(store.widgetSettings.textColor)
+                                    .foregroundStyle(store.widgetSettings.backgroundColor)
                             }
                             .padding(24).frame(maxWidth: .infinity, alignment: .leading)
-                            .foregroundStyle(.white)
-                            .background(WordStyle.navy, in: RoundedRectangle(cornerRadius: 24))
+                            .foregroundStyle(store.widgetSettings.textColor)
+                            .background(store.widgetSettings.backgroundColor, in: RoundedRectangle(cornerRadius: 24))
                         }
                     }
                     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
@@ -84,7 +86,9 @@ struct VocabularyHomeView: View {
                 }
             }
             .navigationTitle("Vocalima")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) { VocalimaBrandTitle() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { adding = true } label: {
                         Image(systemName: "plus.circle.fill").font(.title2)
@@ -117,7 +121,7 @@ struct VocabularyHomeView: View {
                 if phase == .active { store.reload() }
             }
         }
-        .tint(Color(red: 0.12, green: 0.40, blue: 0.34))
+        .tint(store.widgetSettings.appAccentColor)
     }
 }
 
@@ -157,7 +161,7 @@ struct WidgetSettingsView: View {
                 } header: { Text("Widget size") } footer: {
                     Text("Choose the same size when adding or resizing Vocalima on your Home Screen. iOS controls the size of installed widgets.")
                 }
-                Section("Background colour") {
+                Section {
                     HStack(spacing: 12) {
                         ForEach(colours, id: \.0) { name, hex in
                             Button {
@@ -178,7 +182,9 @@ struct WidgetSettingsView: View {
                             .accessibilityAddTraits(store.widgetSettings.backgroundHex.lowercased() == hex ? .isSelected : [])
                         }
                     }
-                    ColorPicker("Custom colour", selection: background, supportsOpacity: false)
+                    ColorPicker("Custom style colour", selection: background, supportsOpacity: false)
+                } header: { Text("Style colour") } footer: {
+                    Text("Applies to the app’s accents and widget background. The pomegranate logo always keeps its original colours.")
                 }
                 Section("Widget preview") {
                     WidgetContent(word: store.collection.word(for: .now), settings: store.widgetSettings,
@@ -190,9 +196,24 @@ struct WidgetSettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .toolbar { ToolbarItem(placement: .principal) { VocalimaBrandTitle() } }
             .alert("Couldn’t save settings", isPresented: Binding(
                 get: { store.error != nil }, set: { if !$0 { store.error = nil } }
             )) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
+        }
+    }
+}
+
+struct VocalimaBrandTitle: View {
+    var body: some View {
+        HStack(spacing: 9) {
+            Image("BrandIcon")
+                .renderingMode(.original)
+                .resizable().scaledToFit()
+                .frame(width: 32, height: 32)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .accessibilityHidden(true)
+            Text("Vocalima").font(.headline).foregroundStyle(.primary)
         }
     }
 }

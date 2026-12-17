@@ -4,7 +4,7 @@ A small native iPhone app and Home Screen widget. Add an English word, automatic
 
 ## Try the design on your iPhone
 
-[Open the interactive Vocalima design preview](https://vocalima-design-azmi.sinceregazelle2.chatgpt.site). Open the link in Safari and sign in with the same ChatGPT account if prompted. You can add/edit/delete words, search the list, change light/dark appearance, and configure widget size and background colour in Settings. No Apple Developer membership is needed for this browser preview.
+[Open the interactive Vocalima design preview](https://vocalima-design-azmi.sinceregazelle2.chatgpt.site). Open the link in Safari and sign in with the same ChatGPT account if prompted. You can add/edit/delete words, search the list, change light/dark appearance, and configure widget size and app style colour in Settings. No Apple Developer membership is needed for this browser preview.
 
 The preview starts with zero words and stores changes in that browser. Old unedited demo entries are removed on upgrade; added and edited words are kept. It is an interactive design prototype; it does not install a native iOS widget or run Apple's on-device model. The native SwiftUI screens still need to be updated to match the chosen design. The preview source is in [DesignPreview/index.html](DesignPreview/index.html).
 
@@ -31,7 +31,7 @@ This is a source project, not an installable or signed IPA. TestFlight or App St
 ## How it behaves
 
 - **First launch:** your vocabulary starts empty. No sample words are inserted.
-- **Settings:** choose a preferred medium/large widget preview, a preset background colour, or a custom colour. Purple is the default. Preferences save in the shared App Group container; colour changes request a widget timeline reload. Text switches between black and white for readability. iOS controls installed widget size: choose the same size when adding or resizing it on the Home Screen.
+- **Settings:** choose a preferred medium/large widget preview, a preset app style colour, or a custom colour. Purple is the default. The selected colour styles app controls, tabs, links, and cards as well as the widget background. The fixed pomegranate icon and logo keep their original coral/mint colours. Preferences save in the shared App Group container; colour changes update the app accent and request a widget timeline reload. Text switches between black and white for readability. iOS controls installed widget size: choose the same size when adding or resizing it on the Home Screen.
 - **Add:** enter one English word and tap **Find meaning and example** (or Search on the keyboard). Review the fields, edit if needed, then Save.
 - **Daily word:** the first word appears immediately. Words rotate in order at local calendar-day boundaries and repeat after the last word.
 - **Stable today:** adding a word preserves the current word and appends the new word to the waiting list. Removing today's word advances to the next remaining word.
@@ -49,6 +49,10 @@ These are public services with coverage and usage limits. Some words have no sui
 Lookup shares the queried word with Free Dictionary API and a selected English definition (or the word) with MyMemory. Saved vocabulary is not uploaded by Vocalima. Sentence generation runs on-device when Apple Intelligence is available; it is not sent to a model service by the app. Requests to the dictionary and translation service use HTTPS. The app makes no request to MyMemory's contribution endpoint. Third-party services have their own logging and terms.
 
 Dictionary source and license links are retained with saved entries and shown in the editor. Translation attribution appears there too. Review provider terms and privacy disclosures before distributing publicly.
+
+## Branding
+
+The user-supplied pomegranate image is kept unchanged in `Branding/icon.webp`. The native app icon is an opaque 1024×1024 PNG resized from that image; `BrandIcon.imageset` supplies the constant in-app logo. The web preview uses the original artwork for its header and includes Safari shortcut/favicon sizes. Theme changes never recolour the logo. Light and dark appearance use readable accent shades derived from the selected style colour.
 
 ## Structure
 

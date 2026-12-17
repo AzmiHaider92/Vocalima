@@ -86,6 +86,7 @@ struct WordEditor: View {
             }
             .onDisappear { lookupTask?.cancel() }
         }
+        .tint(store.widgetSettings.appAccentColor)
     }
 
     private func lookup() {

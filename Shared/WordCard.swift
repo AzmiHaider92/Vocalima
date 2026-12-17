@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum WordStyle {
     static let navy = Color(red: 0.06, green: 0.13, blue: 0.23)
@@ -62,6 +63,26 @@ extension WidgetSettings {
         func linear(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
         let (r, g, b) = rgb
         return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) > 0.179 ? .black : .white
+    }
+    var appAccentColor: Color {
+        let (r, g, b) = rgb
+        return Color(UIColor { traits in
+            let dark = traits.userInterfaceStyle == .dark
+            let paper = dark ? 0.14 : 1.0
+            let target = dark ? 1.0 : 0.1
+            func luminance(_ values: [Double]) -> Double {
+                let linear = values.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+                return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+            }
+            var values = [r, g, b]
+            for step in 0...20 {
+                let a = luminance(values), background = luminance([paper, paper, paper])
+                if (max(a, background) + 0.05) / (min(a, background) + 0.05) >= 4.5 { break }
+                let amount = Double(step + 1) / 21
+                values = [r, g, b].map { $0 * (1 - amount) + target * amount }
+            }
+            return UIColor(red: CGFloat(values[0]), green: CGFloat(values[1]), blue: CGFloat(values[2]), alpha: 1)
+        })
     }
 }
 
