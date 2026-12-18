@@ -3,7 +3,12 @@ const html=fs.readFileSync(__dirname+'/app.html','utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(script);
 const bootstrap=script.split("\ndocument.querySelectorAll('.nav button')")[0];
-function load(saved,settings,extra={}){const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};return vm.runInNewContext(bootstrap+'\n;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,quizPage,nextQuiz,quizWord,pronounceWord,pronunciationButton,showHint:()=>{quiz.hint=true},showAnswer:()=>{quiz.answer=true}})',context)}
+function load(saved,settings,extra={},progress){
+ const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));if(progress)storage.set('vocalima-learning-v1',JSON.stringify(progress));
+ const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
+ return vm.runInNewContext(bootstrap+`
+;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
+}
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
 const own={id:'own',english:'myword',arabic:'كلمتي',example:'This is my own sentence.'};
@@ -21,18 +26,38 @@ for(const hex of ['#6250c9','#2657aa','#167367','#a43f69','#303344','#f3e9ce','#
 }
 console.log('PASS: empty first launch, safe demo migration, preserved user edits, default/saved widget settings, readable contrast, and current JavaScript syntax.');
 
-const quizState=load({words:[],anchor:'2026-12-17'});
-assert.match(quizState.quizPage(),/Your quiz starts with a word/);
-const q=load({words:[own],anchor:'2026-12-17'});
+const now=Date.parse('2026-12-18T12:00:00Z');
+const second={...own,id:'second',english:'other',arabic:'آخر'};
+const third={...own,id:'third',english:'third'};
+assert.equal(load().learning.quizCount,10);
+const q=load({words:[own,second,third],anchor:'2026-12-17'},null,{}, {quizCount:2,reviews:{own:{due:now-600000,intervalDays:1,reviewCount:1},third:{due:now+86400000,intervalDays:1}},session:null});
+q.startQuiz(now);
+assert.equal(q.learning.session.ids.join(','),'own,second');
+assert.equal(new Set(q.learning.session.ids).size,2);
 assert.equal(q.quizWord().id,own.id);
 assert.ok(!q.quizPage().includes(own.example) && !q.quizPage().includes(own.arabic));
-q.showHint();assert.ok(q.quizPage().includes(own.example));assert.ok(!q.quizPage().includes(own.arabic));
-q.showAnswer();assert.ok(q.quizPage().includes(own.arabic));
-q.nextQuiz();assert.ok(!q.quizPage().includes(own.example) && !q.quizPage().includes(own.arabic));
-q.state.words.push({...own,id:'second',english:'other'});q.nextQuiz();assert.equal(q.quizWord().id,'second');
-q.state.words.splice(1,1);assert.equal(q.quizWord().id,own.id);
-q.state.words.splice(0);assert.match(q.quizPage(),/Your quiz starts with a word/);
-console.log('PASS: quiz empty state, hidden meaning/sentence, independent reveals, retry, no immediate repeat, and deleted words.');
+assert.equal(q.rateQuiz('easy',own.id,now),false);
+q.revealQuiz('hint');assert.ok(q.quizPage().includes(own.example));assert.ok(!q.quizPage().includes(own.arabic));
+q.revealQuiz('answer');assert.ok(q.quizPage().includes(own.arabic));
+assert.equal(q.rateQuiz('forgot',own.id,now),true);
+assert.equal(q.learning.reviews.own.due,now+600000);
+assert.equal(q.rateQuiz('easy',own.id,now),false);
+assert.equal(q.quizWord().id,second.id);
+assert.equal(q.learning.session.answer,false);assert.equal(q.learning.session.hint,false);
+q.revealQuiz('answer');q.rateQuiz('hard',second.id,now);
+assert.equal(q.quizComplete(),true);assert.equal(q.quizSummary().score,50);
+assert.equal(q.quizSummary().forgot,1);assert.equal(q.quizSummary().hard,1);assert.equal(q.quizSummary().easy,0);
+assert.match(q.quizPage(),/Quiz complete!/);assert.match(q.quizPage(),/1 of 2 remembered/);
+const resumed=load({words:[own,second,third],anchor:'2026-12-17'},null,{},JSON.parse(q.saved()));assert.equal(resumed.quizSummary().score,50);assert.equal(resumed.quizComplete(),true);
+q.setQuizCount(50);q.startQuiz(now);assert.equal(q.learning.session,null);q.startQuiz(now,true);assert.equal(q.learning.session.ids.length,3);
+q.state.words.splice(0);q.reconcileLearning();assert.equal(q.learning.session,null);assert.equal(Object.keys(q.learning.reviews).length,0);assert.match(q.quizPage(),/Your quiz starts with a word/);
+const rForgot=q.reviewFor(null,'forgot',now),rHard=q.reviewFor(null,'hard',now),rEasy=q.reviewFor(null,'easy',now);
+assert.equal(rForgot.due-now,600000);assert.equal(rHard.intervalDays,1);assert.equal(rEasy.intervalDays,3);
+assert.equal(q.reviewFor(rEasy,'easy',now).intervalDays,8);
+assert.equal(q.reviewFor(rEasy,'forgot',now).intervalDays,0);
+const single=load({words:[own],anchor:'2026-12-17'});single.setQuizCount(50);single.startQuiz(now);assert.equal(single.learning.session.ids.length,1);single.revealQuiz('answer');single.rateQuiz('easy',own.id,now);assert.equal(single.quizSummary().score,100);
+single.setQuizCount(0);assert.equal(single.learning.quizCount,1);single.setQuizCount(1000);assert.equal(single.learning.quizCount,50);
+console.log('PASS: spaced intervals, due priority, bounded unique quizzes, hidden hints/answers, duplicate taps, scoring, persisted results, deletion and count bounds.');
 
 const speechCalls=[];
 const usVoice={lang:'en-US'};
@@ -46,3 +71,9 @@ assert.ok(!speechCalls[1].text.includes(own.arabic));
 spoken.pronounceWord(own.id);assert.equal(speechCalls[2],'cancel');
 assert.match(spoken.pronunciationButton(own),/aria-label="Pronounce myword"/);
 console.log('PASS: pronunciation uses the saved English word and English voice, cancels queued speech, ignores deleted words, and labels its button.');
+
+const futureOnly=load({words:[own],anchor:'2026-12-17'},null,{}, {quizCount:10,reviews:{own:{due:now+86400000,intervalDays:1}},session:null});
+futureOnly.startQuiz(now);assert.equal(futureOnly.learning.session,null);
+futureOnly.startQuiz(now,true);assert.equal(futureOnly.learning.session.ids[0],own.id);
+futureOnly.startQuiz(now+86400000);assert.equal(futureOnly.learning.session.ids[0],own.id);
+console.log('PASS: future words stay out of normal quizzes and return when due or during explicit early practice.');

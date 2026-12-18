@@ -207,10 +207,11 @@ struct LearningState: Codable, Equatable {
         words.filter { (reviews[$0.id.uuidString]?.due ?? now) <= now }.count
     }
 
-    mutating func start(words: [Word], at now: Date = Date()) {
-        // Due cards first, then new words, then optional early practice of
-        // future cards to fill the requested count. Never repeat a word.
-        let ordered = words.shuffled().sorted {
+    mutating func start(words: [Word], at now: Date = Date(), allowEarlyPractice: Bool = false) {
+        // Normal quizzes respect due dates. Early practice is an explicit
+        // choice once caught up. Never repeat a word within a session.
+        let eligible = words.filter { allowEarlyPractice || (reviews[$0.id.uuidString]?.due ?? now) <= now }
+        let ordered = eligible.shuffled().sorted {
             (reviews[$0.id.uuidString]?.due ?? now) < (reviews[$1.id.uuidString]?.due ?? now)
         }
         let ids = Array(ordered.prefix(min(50, max(1, quizCount)))).map(\.id)

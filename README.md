@@ -100,7 +100,7 @@ Tap the speaker beside an English word on Home, My Words, or Quiz to hear it usi
 
 ## Spaced repetition and finite quizzes
 
-Settings → Quiz sets 1–50 words per quiz (default 10); changes apply to the next quiz. Each session uses distinct saved words, capped at the available count. Overdue reviews come first, then new words, then future cards as optional early practice to fill the count.
+Settings → Quiz sets 1–50 words per quiz (default 10); changes apply to the next quiz. Each session uses distinct due or new words, capped at the available eligible count. Overdue reviews come first, then new words. Future cards stay out of normal quizzes; Practice again explicitly permits early practice when caught up.
 
 After revealing the Arabic answer, rate Forgot, Hard or Easy. Forgot is due in 10 minutes and resets its interval; Hard starts at one day and grows by 1.2×, Easy starts at three days and grows by 2.5× (rounded up, maximum 365 days). Calendar arithmetic preserves local review time across daylight-saving changes. Intervals are shown on the rating buttons. A forgotten word can return in a later quiz after its due time; words never repeat within a single session.
 

@@ -211,7 +211,7 @@ struct WidgetSettingsView: View {
                     Stepper("Words per quiz: \(store.learning.quizCount)", value: Binding(
                         get: { store.learning.quizCount }, set: { store.setQuizCount($0) }
                     ), in: 1...50)
-                    Text("Applies to your next quiz. Due and new words come first, then other words for practice. Each word appears once; a smaller list gives a shorter quiz.")
+                    Text("The maximum for your next quiz. Only due or new words appear, with no repeats. Fewer due words means a shorter quiz. You can choose extra practice when caught up.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section {
@@ -293,7 +293,7 @@ struct VocabularyQuizView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     if let session = store.learning.session, session.isComplete {
-                        QuizResultsView(session: session) { store.startQuiz() }.id(session.id)
+                        QuizResultsView(session: session) { store.startQuiz(allowEarlyPractice: store.learning.dueCount(words: store.collection.words) == 0) }.id(session.id)
                     } else if let session = store.learning.session,
                               let word = store.collection.words.first(where: { $0.id == session.wordID }) {
                         VStack(alignment: .leading, spacing: 10) {
@@ -329,12 +329,12 @@ struct VocabularyQuizView: View {
                 Text("Add a word to your list, then come back to practise.").foregroundStyle(.secondary).multilineTextAlignment(.center)
                 Button("Add a word") { adding = true }.buttonStyle(.borderedProminent).foregroundStyle(store.widgetSettings.textColor)
             } else {
-                Text("\(min(store.learning.quizCount, store.collection.words.count)) words · \(store.learning.dueCount(words: store.collection.words)) due or new")
+                Text("\(min(store.learning.quizCount, store.learning.dueCount(words: store.collection.words))) words ready · \(store.learning.dueCount(words: store.collection.words)) due or new")
                     .foregroundStyle(.secondary)
                 Text("Reveal the answer, then tell us how well you remembered it. We’ll plan when to show it again.")
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                Button("Start quiz") { store.startQuiz() }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(store.widgetSettings.textColor)
-                Text("Change quiz length in Settings.").font(.footnote).foregroundStyle(.secondary)
+                Button(store.learning.dueCount(words: store.collection.words) == 0 ? "Practice again" : "Start quiz") { store.startQuiz(allowEarlyPractice: store.learning.dueCount(words: store.collection.words) == 0) }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(store.widgetSettings.textColor)
+                Text(store.learning.dueCount(words: store.collection.words) == 0 ? "You’re all caught up. Extra practice is optional." : "Change quiz length in Settings.").font(.footnote).foregroundStyle(.secondary)
             }
         }
         .tint(store.widgetSettings.backgroundColor)
@@ -431,7 +431,7 @@ struct QuizResultsView: View {
             }
             Text("Your review schedule is saved. Difficult words return sooner; familiar ones get more space.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button("Another quiz", action: restart).buttonStyle(.borderedProminent).controlSize(.large)
+            Button(store.learning.dueCount(words: store.collection.words) == 0 ? "Practice again" : "Another quiz", action: restart).buttonStyle(.borderedProminent).controlSize(.large)
                 .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
         }
         .padding(24).frame(maxWidth: .infinity)

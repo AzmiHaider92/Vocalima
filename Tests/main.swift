@@ -96,12 +96,12 @@ check(learning.session!.count(.forgot) == 1 && learning.session!.count(.hard) ==
 let restoredLearning = try JSONDecoder().decode(LearningState.self, from: JSONEncoder().encode(learning))
 check(restoredLearning == learning, "Schedule, preference and completed results persist together")
 learning.quizCount = 50
-learning.start(words: [a], at: reviewTime)
+learning.start(words: [a], at: reviewTime, allowEarlyPractice: true)
 check(learning.session!.wordIDs == [a.id], "Count is capped by available words")
 learning.session?.showAnswer()
 learning.rate(.easy, word: a, at: reviewTime)
 check(learning.session!.score == 100 && learning.session!.isComplete, "Single-word quiz completes")
-learning.start(words: [a, b, c], at: reviewTime)
+learning.start(words: [a, b, c], at: reviewTime, allowEarlyPractice: true)
 let currentID = learning.session!.wordID!
 learning.reconcile(words: [a, b, c].filter { $0.id != currentID })
 check(learning.session!.wordID != currentID && learning.session!.wordIDs.count == 2, "Deleting a pending word adjusts quiz safely")
@@ -111,3 +111,13 @@ learning.quizCount = 1000
 learning.reconcile(words: [])
 check(learning.quizCount == 50, "Restored quiz count is bounded")
 print("Passed spaced repetition, DST, due priority, quiz counts, independent reveals, duplicate-tap protection, scoring, persistence and deletion checks.")
+
+var dueOnly = LearningState()
+dueOnly.reviews[a.id.uuidString] = easyReview
+dueOnly.start(words: [a], at: reviewTime)
+check(dueOnly.session == nil, "Familiar words wait for their due date")
+dueOnly.start(words: [a], at: reviewTime, allowEarlyPractice: true)
+check(dueOnly.session?.wordID == a.id, "Explicit early practice remains available")
+dueOnly.start(words: [a], at: easyReview.due)
+check(dueOnly.session?.wordID == a.id, "Word returns when its due date arrives")
+print("Passed due-date enforcement and explicit early practice checks.")
