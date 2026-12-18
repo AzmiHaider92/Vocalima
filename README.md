@@ -105,3 +105,9 @@ Settings → Quiz sets 1–50 words per quiz (default 10); changes apply to the 
 After revealing the Arabic answer, rate Forgot, Hard or Easy. Forgot is due in 10 minutes and resets its interval; Hard starts at one day and grows by 1.2×, Easy starts at three days and grows by 2.5× (rounded up, maximum 365 days). Calendar arithmetic preserves local review time across daylight-saving changes. Intervals are shown on the rating buttons. A forgotten word can return in a later quiz after its due time; words never repeat within a single session.
 
 The completion score is the percentage self-rated Hard or Easy, with separate Forgot/Hard/Easy counts. The native results screen has a confetti burst, spring pop and completion haptic, respecting Reduce Motion. Preferences, schedules, active question and results are persisted together in a separate atomic learning-state file; existing vocabulary and widget files are unchanged. Deleting pending words adjusts the quiz; completed results retain their original score. Ratings before answer reveal and repeated taps on the same answered word are ignored.
+
+## Daily streak
+
+Home shows “Streak: N days” with an outlined grey flame at zero and a filled orange flame while active. Completing any quiz, including optional practice, counts as a study day regardless of score. Multiple completions on one local calendar day count once. Yesterday’s streak remains active until today ends; missing a full day resets the displayed count to zero, and the next completion starts at one. Calendar day arithmetic handles daylight-saving changes; Home rechecks the count each minute and when the app becomes active.
+
+Streak data is stored with learning progress. Older files without a streak field still load with all existing vocabulary, review schedules, preferences and quiz results; counting starts with the first quiz completion after the update.

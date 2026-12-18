@@ -7,7 +7,7 @@ function load(saved,settings,extra={},progress){
  const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));if(progress)storage.set('vocalima-learning-v1',JSON.stringify(progress));
  const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
  return vm.runInNewContext(bootstrap+`
-;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
+;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
 }
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
@@ -77,3 +77,22 @@ futureOnly.startQuiz(now);assert.equal(futureOnly.learning.session,null);
 futureOnly.startQuiz(now,true);assert.equal(futureOnly.learning.session.ids[0],own.id);
 futureOnly.startQuiz(now+86400000);assert.equal(futureOnly.learning.session.ids[0],own.id);
 console.log('PASS: future words stay out of normal quizzes and return when due or during explicit early practice.');
+
+const localDate=(y,m,d,h=12)=>new Date(y,m-1,d,h).getTime();
+const firstDay=localDate(2027,3,13);
+let streakRecord=fresh.recordStudyCompletion(null,firstDay);
+assert.equal(fresh.streakCount(null,firstDay),0);
+assert.equal(fresh.streakCount(streakRecord,firstDay),1);
+streakRecord=fresh.recordStudyCompletion(streakRecord,localDate(2027,3,13,23));assert.equal(streakRecord.count,1);
+assert.equal(fresh.streakCount(streakRecord,localDate(2027,3,14)),1);
+streakRecord=fresh.recordStudyCompletion(streakRecord,localDate(2027,3,14));assert.equal(streakRecord.count,2);
+assert.equal(fresh.streakCount(streakRecord,localDate(2027,3,16)),0);
+streakRecord=fresh.recordStudyCompletion(streakRecord,localDate(2027,3,16));assert.equal(streakRecord.count,1);
+assert.equal(fresh.recordStudyCompletion(streakRecord,localDate(2027,3,15)).lastStudyDate,localDate(2027,3,16));
+let fallRecord=fresh.recordStudyCompletion(null,localDate(2027,11,6));fallRecord=fresh.recordStudyCompletion(fallRecord,localDate(2027,11,7));assert.equal(fallRecord.count,2);
+assert.match(fresh.streakTitle(0),/streak-flame empty/);assert.match(fresh.streakTitle(0),/Streak: 0 days/);
+assert.match(fresh.streakTitle(1),/streak-flame lit/);assert.match(fresh.streakTitle(1),/Streak: 1 day/);
+const streakRun=load({words:[own,second],anchor:'2026-12-17'});streakRun.startQuiz(firstDay);let current=streakRun.quizWord();streakRun.revealQuiz('answer');streakRun.rateQuiz('forgot',current.id,firstDay);assert.equal(streakRun.streakCount(streakRun.learning.streak,firstDay),0);
+current=streakRun.quizWord();streakRun.revealQuiz('answer');streakRun.rateQuiz('forgot',current.id,firstDay);assert.equal(streakRun.streakCount(streakRun.learning.streak,firstDay),1);
+const resumedStreak=load({words:[own,second],anchor:'2026-12-17'},null,{},JSON.parse(streakRun.saved()));assert.equal(resumedStreak.streakCount(resumedStreak.learning.streak,firstDay),1);
+console.log('PASS: streak completion, same-day deduplication, expiry/restart, DST dates, clock rollback, empty/lit flames, persistence and old progress migration.');

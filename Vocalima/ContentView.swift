@@ -48,7 +48,9 @@ struct VocabularyHomeView: View {
                     VStack(alignment: .leading, spacing: 7) {
                         Text("A LITTLE LEARNING, EVERY DAY").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
                         HStack {
-                            Text("A word to keep.").font(.title.weight(.semibold))
+                            TimelineView(.periodic(from: .now, by: 60)) { context in
+                                StreakHeading(count: store.learning.currentStreak(at: context.date))
+                            }
                             Spacer()
                             Text(Date.now, format: .dateTime.month(.abbreviated).day()).font(.caption).foregroundStyle(.secondary)
                         }
@@ -485,5 +487,23 @@ struct PronunciationButton: View {
         .buttonStyle(.borderless)
         .accessibilityLabel("Pronounce \(word)")
         .accessibilityHint("Hear the word spoken in English")
+    }
+}
+
+
+struct StreakHeading: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: count > 0 ? "flame.fill" : "flame")
+                .foregroundStyle(count > 0 ? Color.orange : Color.secondary)
+                .accessibilityHidden(true)
+            Text("Streak: \(count) \(count == 1 ? "day" : "days")")
+                .foregroundStyle(.primary)
+        }
+        .font(.title.weight(.semibold))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Complete a quiz each day to keep your streak")
     }
 }

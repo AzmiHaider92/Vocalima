@@ -198,10 +198,40 @@ struct QuizSession: Codable, Equatable {
     }
 }
 
+struct StudyStreak: Codable, Equatable {
+    var count = 0
+    var lastStudyDate: Date?
+
+    func activeCount(at now: Date = Date(), calendar: Calendar = .current) -> Int {
+        guard let lastStudyDate,
+              let gap = calendar.dateComponents([.day], from: calendar.startOfDay(for: lastStudyDate),
+                                                to: calendar.startOfDay(for: now)).day,
+              gap == 0 || gap == 1 else { return 0 }
+        return max(0, count)
+    }
+
+    mutating func recordCompletion(at now: Date, calendar: Calendar = .current) {
+        if let lastStudyDate {
+            let gap = calendar.dateComponents([.day], from: calendar.startOfDay(for: lastStudyDate),
+                                               to: calendar.startOfDay(for: now)).day ?? 0
+            // Multiple quizzes on one day count once. Ignore a clock rollback.
+            guard gap > 0 else { return }
+            count = gap == 1 ? max(0, count) + 1 : 1
+        } else { count = 1 }
+        lastStudyDate = now
+    }
+}
+
 struct LearningState: Codable, Equatable {
     var quizCount = 10
     var reviews: [String: WordReview] = [:]
     var session: QuizSession?
+    // Optional so existing learning-state files decode without losing progress.
+    var streak: StudyStreak?
+
+    func currentStreak(at now: Date = Date(), calendar: Calendar = .current) -> Int {
+        streak?.activeCount(at: now, calendar: calendar) ?? 0
+    }
 
     func dueCount(words: [Word], at now: Date = Date()) -> Int {
         words.filter { (reviews[$0.id.uuidString]?.due ?? now) <= now }.count
@@ -222,6 +252,11 @@ struct LearningState: Codable, Equatable {
     mutating func rate(_ rating: ReviewRating, word: Word, at now: Date = Date(), calendar: Calendar = .current) -> Bool {
         guard session?.rate(rating, word: word) == true else { return false }
         reviews[word.id.uuidString] = WordReview.scheduled(after: reviews[word.id.uuidString], rating: rating, at: now, calendar: calendar)
+        if session?.isComplete == true {
+            var updated = streak ?? StudyStreak()
+            updated.recordCompletion(at: now, calendar: calendar)
+            streak = updated
+        }
         return true
     }
 
