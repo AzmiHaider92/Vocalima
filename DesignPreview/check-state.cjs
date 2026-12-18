@@ -3,7 +3,7 @@ const html=fs.readFileSync(__dirname+'/app.html','utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(script);
 const bootstrap=script.split("\ndocument.querySelectorAll('.nav button')")[0];
-function load(saved,settings){const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));const context={localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};return vm.runInNewContext(bootstrap+'\n;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,quizPage,nextQuiz,quizWord,showHint:()=>{quiz.hint=true},showAnswer:()=>{quiz.answer=true}})',context)}
+function load(saved,settings,extra={}){const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};return vm.runInNewContext(bootstrap+'\n;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,quizPage,nextQuiz,quizWord,pronounceWord,pronunciationButton,showHint:()=>{quiz.hint=true},showAnswer:()=>{quiz.answer=true}})',context)}
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
 const own={id:'own',english:'myword',arabic:'كلمتي',example:'This is my own sentence.'};
@@ -33,3 +33,16 @@ q.state.words.push({...own,id:'second',english:'other'});q.nextQuiz();assert.equ
 q.state.words.splice(1,1);assert.equal(q.quizWord().id,own.id);
 q.state.words.splice(0);assert.match(q.quizPage(),/Your quiz starts with a word/);
 console.log('PASS: quiz empty state, hidden meaning/sentence, independent reveals, retry, no immediate repeat, and deleted words.');
+
+const speechCalls=[];
+const usVoice={lang:'en-US'};
+const speech={cancel:()=>speechCalls.push('cancel'),getVoices:()=>[{lang:'ar-SA'},usVoice],speak:u=>speechCalls.push(u)};
+const spoken=load({words:[own],anchor:'2026-12-17'},null,{window:{speechSynthesis:speech,SpeechSynthesisUtterance:class {constructor(text){this.text=text}}}});
+spoken.pronounceWord('missing');assert.equal(speechCalls.length,0);
+spoken.pronounceWord(own.id);
+assert.equal(speechCalls[0],'cancel');assert.equal(speechCalls[1].text,own.english);
+assert.equal(speechCalls[1].lang,'en-US');assert.equal(speechCalls[1].voice,usVoice);
+assert.ok(!speechCalls[1].text.includes(own.arabic));
+spoken.pronounceWord(own.id);assert.equal(speechCalls[2],'cancel');
+assert.match(spoken.pronunciationButton(own),/aria-label="Pronounce myword"/);
+console.log('PASS: pronunciation uses the saved English word and English voice, cancels queued speech, ignores deleted words, and labels its button.');

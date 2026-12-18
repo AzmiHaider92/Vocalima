@@ -93,3 +93,7 @@ After opening in Xcode, also verify: initial empty widget, adding the first word
 Quiz draws only from saved words. Show hint reveals the English example; Show answer reveals the Arabic meaning. Next word chooses another saved word when possible, hiding the hint and answer again. A one-word list offers Try again.
 
 Colour and vocabulary changes are saved to shared storage before requesting a widget update. Custom colour changes are coalesced, with a final refresh request when the app enters the background. The widget requests a periodic hourly reload as a recovery path while retaining future daily word entries. iOS controls the actual refresh timing; an update request cannot guarantee an immediate redraw.
+
+## Pronunciation
+
+Tap the speaker beside an English word on Home, My Words, or Quiz to hear it using the iPhone’s speech synthesis. The retained player uses an English voice, restarts on repeated taps, and stops when the app goes into the background. iOS manages the speech audio session. The browser preview uses the browser’s speech synthesis where supported; available voices depend on the device.

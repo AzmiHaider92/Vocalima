@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct ContentView: View {
+    @EnvironmentObject private var pronunciation: PronunciationPlayer
     @EnvironmentObject private var store: WordStore
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("vocalima.darkAppearance") private var dark = false
@@ -20,7 +21,10 @@ struct ContentView: View {
         )) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.reload() }
-            if phase == .background { store.refreshWidgetBeforeLeaving() }
+            if phase == .background {
+                pronunciation.stop()
+                store.refreshWidgetBeforeLeaving()
+            }
         }
     }
 }
@@ -53,7 +57,11 @@ struct VocabularyHomeView: View {
                         if let word = store.collection.word(for: context.date) {
                             VStack(alignment: .leading, spacing: 16) {
                                 Label("Today’s word", systemImage: "sun.max").font(.caption.weight(.semibold)).foregroundStyle(store.widgetSettings.appAccentColor)
-                                Text(word.english).font(.system(size: 52, weight: .regular, design: .serif)).minimumScaleFactor(0.55).lineLimit(1).padding(.top, 8)
+                                HStack(alignment: .center, spacing: 12) {
+                                    Text(word.english).font(.system(size: 52, weight: .regular, design: .serif))
+                                        .minimumScaleFactor(0.55).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                                    PronunciationButton(word: word.english)
+                                }.padding(.top, 8)
                                 Text(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary)
                                 Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
                                     .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
@@ -135,13 +143,16 @@ struct VocabularyWordsView: View {
                         }.padding(.vertical, 16)
                     }
                     ForEach(visibleWords) { word in
-                        Button { editing = word } label: {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(word.english).font(.system(.title2, design: .serif)).foregroundStyle(.primary)
-                                Text(word.arabic).foregroundStyle(.secondary).environment(\.layoutDirection, .rightToLeft)
-                                Text(word.example).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-                            }.padding(.vertical, 8)
-                        }
+                        HStack(spacing: 12) {
+                            Button { editing = word } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(word.english).font(.system(.title2, design: .serif)).foregroundStyle(.primary)
+                                    Text(word.arabic).foregroundStyle(.secondary).environment(\.layoutDirection, .rightToLeft)
+                                    Text(word.example).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                            PronunciationButton(word: word.english)
+                        }.padding(.vertical, 8)
                     }
                     .onDelete { offsets in
                         let words = visibleWords
@@ -266,6 +277,7 @@ struct VocalimaBrandTitle: View {
 
 
 struct VocabularyQuizView: View {
+    @EnvironmentObject private var pronunciation: PronunciationPlayer
     @EnvironmentObject private var store: WordStore
     @State private var session = QuizSession()
     @State private var adding = false
@@ -285,8 +297,11 @@ struct VocabularyQuizView: View {
                         VStack(alignment: .leading, spacing: 22) {
                             Label("Your word", systemImage: "questionmark.circle")
                                 .font(.caption.weight(.semibold)).foregroundStyle(store.widgetSettings.appAccentColor)
-                            Text(word.english).font(.system(size: 48, design: .serif))
-                                .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                            HStack(alignment: .top, spacing: 12) {
+                                Text(word.english).font(.system(size: 48, design: .serif))
+                                    .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                                PronunciationButton(word: word.english)
+                            }
                             if !word.partOfSpeech.isEmpty { Text(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary) }
                             Divider()
                             if session.hintShown {
@@ -309,6 +324,7 @@ struct VocabularyQuizView: View {
                         .padding(26).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
                         Button(store.collection.words.count == 1 ? "Try again" : "Next word", systemImage: "arrow.clockwise") {
+                            pronunciation.stop()
                             session.next(words: store.collection.words)
                         }
                         .buttonStyle(.bordered).controlSize(.large).frame(maxWidth: .infinity)
@@ -333,5 +349,27 @@ struct VocabularyQuizView: View {
             .onAppear { session.reconcile(words: store.collection.words) }
             .onChange(of: store.collection.words) { _, words in session.reconcile(words: words) }
         }
+    }
+}
+
+
+struct PronunciationButton: View {
+    @EnvironmentObject private var pronunciation: PronunciationPlayer
+    @EnvironmentObject private var store: WordStore
+    let word: String
+
+    var body: some View {
+        Button {
+            do { try pronunciation.speak(word) }
+            catch { store.error = error.localizedDescription }
+        } label: {
+            Image(systemName: "speaker.wave.2.fill")
+                .font(.body).foregroundStyle(store.widgetSettings.appAccentColor)
+                .frame(width: 44, height: 44)
+                .background(store.widgetSettings.appAccentColor.opacity(0.1), in: Circle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("Pronounce \(word)")
+        .accessibilityHint("Hear the word spoken in English")
     }
 }
