@@ -32,6 +32,6 @@ Widget installation and App Group provisioning still need to be verified on your
 
 With a free Apple account, apps expire after seven days unless refreshed. Use AltStore's refresh function while AltServer is reachable. Install subsequent builds with the same Apple account and bundle identity so updates preserve your data. Avoid deleting the app between updates.
 
-The native UI includes Home, My Words, Settings, light/dark appearance, and the chosen colour style, following the visual prototype. The app's build and installed behavior must be checked separately from the web preview.
+The native UI includes Home, My Words, Quiz, Settings, light/dark appearance, and the chosen colour style, following the visual prototype. The app's build and installed behavior must be checked separately from the web preview.
 
 References: [AltStore Windows setup](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows), [AltStore refresh and account limits](https://faq.altstore.io/altstore-classic/your-altstore), [AltStore's shared-group metadata](https://github.com/altstoreio/AltStore/blob/master/Shared/Extensions/Bundle%2BAltStore.swift).
