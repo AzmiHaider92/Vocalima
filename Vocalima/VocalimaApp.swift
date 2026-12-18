@@ -18,6 +18,7 @@ struct VocalimaApp: App {
 final class WordStore: ObservableObject {
     @Published private(set) var collection = WordCollection()
     @Published private(set) var widgetSettings = WidgetSettings()
+    @Published private(set) var learning = LearningState()
     @Published var error: String?
 
     private var widgetNeedsRefresh = false
@@ -50,6 +51,9 @@ final class WordStore: ObservableObject {
         do {
             collection = try WordStorage.load()
             widgetSettings = try WidgetSettings.load()
+            var progress = try LearningState.load()
+            progress.reconcile(words: collection.words)
+            learning = progress
         }
         catch { self.error = error.localizedDescription }
     }
@@ -61,6 +65,19 @@ final class WordStore: ObservableObject {
             requestWidgetRefresh()
         } catch { self.error = error.localizedDescription }
     }
+
+    private func updateLearning(_ change: (inout LearningState) -> Void) {
+        var updated = learning
+        change(&updated)
+        do { try updated.save(); learning = updated }
+        catch { self.error = error.localizedDescription }
+    }
+
+    func setQuizCount(_ count: Int) { updateLearning { $0.quizCount = min(50, max(1, count)) } }
+    func startQuiz() { updateLearning { $0.start(words: collection.words) } }
+    func showQuizHint() { updateLearning { $0.session?.showHint() } }
+    func showQuizAnswer() { updateLearning { $0.session?.showAnswer() } }
+    func rateQuiz(_ rating: ReviewRating, word: Word) { updateLearning { $0.rate(rating, word: word) } }
 
     func save(_ word: Word) throws {
         var updated = collection
@@ -76,6 +93,7 @@ final class WordStore: ObservableObject {
         do {
             try WordStorage.save(updated)
             collection = updated
+            updateLearning { $0.reconcile(words: updated.words) }
             requestWidgetRefresh()
         } catch { self.error = error.localizedDescription }
     }

@@ -97,3 +97,11 @@ Colour and vocabulary changes are saved to shared storage before requesting a wi
 ## Pronunciation
 
 Tap the speaker beside an English word on Home, My Words, or Quiz to hear it using the iPhone’s speech synthesis. The retained player uses an English voice, restarts on repeated taps, and stops when the app goes into the background. iOS manages the speech audio session. The browser preview uses the browser’s speech synthesis where supported; available voices depend on the device.
+
+## Spaced repetition and finite quizzes
+
+Settings → Quiz sets 1–50 words per quiz (default 10); changes apply to the next quiz. Each session uses distinct saved words, capped at the available count. Overdue reviews come first, then new words, then future cards as optional early practice to fill the count.
+
+After revealing the Arabic answer, rate Forgot, Hard or Easy. Forgot is due in 10 minutes and resets its interval; Hard starts at one day and grows by 1.2×, Easy starts at three days and grows by 2.5× (rounded up, maximum 365 days). Calendar arithmetic preserves local review time across daylight-saving changes. Intervals are shown on the rating buttons. A forgotten word can return in a later quiz after its due time; words never repeat within a single session.
+
+The completion score is the percentage self-rated Hard or Easy, with separate Forgot/Hard/Easy counts. The native results screen has a confetti burst, spring pop and completion haptic, respecting Reduce Motion. Preferences, schedules, active question and results are persisted together in a separate atomic learning-state file; existing vocabulary and widget files are unchanged. Deleting pending words adjusts the quiz; completed results retain their original score. Ratings before answer reveal and repeated taps on the same answered word are ignored.

@@ -207,6 +207,13 @@ struct WidgetSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Quiz") {
+                    Stepper("Words per quiz: \(store.learning.quizCount)", value: Binding(
+                        get: { store.learning.quizCount }, set: { store.setQuizCount($0) }
+                    ), in: 1...50)
+                    Text("Applies to your next quiz. Due and new words come first, then other words for practice. Each word appears once; a smaller list gives a shorter quiz.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Section {
                     Picker("Widget size", selection: size) {
                         ForEach(WidgetSettings.Size.allCases, id: \.self) { value in
@@ -279,75 +286,182 @@ struct VocalimaBrandTitle: View {
 struct VocabularyQuizView: View {
     @EnvironmentObject private var pronunciation: PronunciationPlayer
     @EnvironmentObject private var store: WordStore
-    @State private var session = QuizSession()
     @State private var adding = false
-
-    private var word: Word? { store.collection.words.first { $0.id == session.wordID } }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("A LITTLE PRACTICE").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
-                        Text("What does it mean?").font(.title.weight(.semibold))
-                        Text("Try to remember the Arabic meaning.").foregroundStyle(.secondary)
-                    }
-                    if let word {
-                        VStack(alignment: .leading, spacing: 22) {
-                            Label("Your word", systemImage: "questionmark.circle")
-                                .font(.caption.weight(.semibold)).foregroundStyle(store.widgetSettings.appAccentColor)
-                            HStack(alignment: .top, spacing: 12) {
-                                Text(word.english).font(.system(size: 48, design: .serif))
-                                    .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
-                                PronunciationButton(word: word.english)
-                            }
-                            if !word.partOfSpeech.isEmpty { Text(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary) }
-                            Divider()
-                            if session.hintShown {
-                                Text("IN A SENTENCE").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
-                                Text(word.example.isEmpty ? "No sentence saved for this word." : word.example).lineSpacing(6)
-                            } else {
-                                Button("Show hint", systemImage: "lightbulb") { session.showHint() }
-                                    .buttonStyle(.bordered).controlSize(.large)
-                            }
-                            if session.answerShown {
-                                Text("ARABIC MEANING").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
-                                Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
-                                    .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
-                            } else {
-                                Button("Show answer") { session.showAnswer() }
-                                    .buttonStyle(.borderedProminent).controlSize(.large)
-                                    .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
-                            }
+                    if let session = store.learning.session, session.isComplete {
+                        QuizResultsView(session: session) { store.startQuiz() }.id(session.id)
+                    } else if let session = store.learning.session,
+                              let word = store.collection.words.first(where: { $0.id == session.wordID }) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text("YOUR DAILY PRACTICE").font(.caption2.weight(.semibold)).tracking(1)
+                                Spacer()
+                                Text("\(session.results.count + 1) of \(session.wordIDs.count)").font(.subheadline.monospacedDigit())
+                            }.foregroundStyle(.secondary)
+                            ProgressView(value: Double(session.results.count), total: Double(session.wordIDs.count))
+                            Text("What does it mean?").font(.title.weight(.semibold))
                         }
-                        .padding(26).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
-                        Button(store.collection.words.count == 1 ? "Try again" : "Next word", systemImage: "arrow.clockwise") {
-                            pronunciation.stop()
-                            session.next(words: store.collection.words)
-                        }
-                        .buttonStyle(.bordered).controlSize(.large).frame(maxWidth: .infinity)
+                        QuizQuestionCard(word: word, session: session)
                     } else {
-                        VStack(spacing: 20) {
-                            Image(systemName: "questionmark.circle").font(.largeTitle).foregroundStyle(store.widgetSettings.appAccentColor)
-                            Text("Your quiz starts with a word.").font(.title2.weight(.semibold)).multilineTextAlignment(.center)
-                            Text("Add a word to your list, then come back to practise.").foregroundStyle(.secondary).multilineTextAlignment(.center)
-                            Button("Add a word") { adding = true }
-                                .buttonStyle(.borderedProminent).tint(store.widgetSettings.backgroundColor)
-                                .foregroundStyle(store.widgetSettings.textColor)
-                        }
-                        .padding(28).frame(maxWidth: .infinity, minHeight: 340)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                        quizStart
                     }
                 }.padding(22)
             }
+            .id(store.learning.session?.wordID)
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Quiz").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { VocalimaBrandTitle() } }
             .sheet(isPresented: $adding) { WordEditor() }
-            .onAppear { session.reconcile(words: store.collection.words) }
-            .onChange(of: store.collection.words) { _, words in session.reconcile(words: words) }
+            .onChange(of: store.learning.session?.wordID) { _, _ in pronunciation.stop() }
+        }
+    }
+
+    private var quizStart: some View {
+        VStack(spacing: 22) {
+            Image(systemName: "rectangle.stack.fill").font(.system(size: 44)).foregroundStyle(store.widgetSettings.appAccentColor)
+            Text(store.collection.words.isEmpty ? "Your quiz starts with a word." : "A little practice. A lasting word.")
+                .font(.title.weight(.semibold)).multilineTextAlignment(.center)
+            if store.collection.words.isEmpty {
+                Text("Add a word to your list, then come back to practise.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Button("Add a word") { adding = true }.buttonStyle(.borderedProminent).foregroundStyle(store.widgetSettings.textColor)
+            } else {
+                Text("\(min(store.learning.quizCount, store.collection.words.count)) words · \(store.learning.dueCount(words: store.collection.words)) due or new")
+                    .foregroundStyle(.secondary)
+                Text("Reveal the answer, then tell us how well you remembered it. We’ll plan when to show it again.")
+                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Button("Start quiz") { store.startQuiz() }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(store.widgetSettings.textColor)
+                Text("Change quiz length in Settings.").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .tint(store.widgetSettings.backgroundColor)
+        .padding(28).frame(maxWidth: .infinity, minHeight: 380)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 26))
+    }
+}
+
+struct QuizQuestionCard: View {
+    @EnvironmentObject private var store: WordStore
+    let word: Word
+    let session: QuizSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            Label("Your word", systemImage: "questionmark.circle").font(.caption.weight(.semibold))
+                .foregroundStyle(store.widgetSettings.appAccentColor)
+            HStack(alignment: .top, spacing: 12) {
+                Text(word.english).font(.system(size: 48, design: .serif))
+                    .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                PronunciationButton(word: word.english)
+            }
+            if !word.partOfSpeech.isEmpty { Text(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary) }
+            Divider()
+            if session.hintShown {
+                Text("IN A SENTENCE").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
+                Text(word.example.isEmpty ? "No sentence saved for this word." : word.example).lineSpacing(6)
+            } else {
+                Button("Show hint", systemImage: "lightbulb") { store.showQuizHint() }
+                    .buttonStyle(.bordered).controlSize(.large)
+            }
+            if session.answerShown {
+                Text("ARABIC MEANING").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
+                Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
+                    .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
+                Divider()
+                Text("How well did you remember?").font(.headline)
+                HStack(spacing: 8) {
+                    ForEach(ReviewRating.allCases, id: \.self) { rating in
+                        Button { store.rateQuiz(rating, word: word) } label: {
+                            VStack(spacing: 6) {
+                                Text(rating.title).font(.subheadline.weight(.semibold))
+                                Text(WordReview.scheduled(after: store.learning.reviews[word.id.uuidString], rating: rating, at: .now).intervalLabel)
+                                    .font(.caption)
+                            }.frame(maxWidth: .infinity).padding(.vertical, 13)
+                                .foregroundStyle(store.widgetSettings.appAccentColor)
+                                .background(store.widgetSettings.appAccentColor.opacity(rating == .easy ? 0.18 : 0.08), in: RoundedRectangle(cornerRadius: 14))
+                        }.buttonStyle(.plain)
+                    }
+                }
+                Text("Hard and Easy count as remembered. Forgot comes back sooner.").font(.caption).foregroundStyle(.secondary)
+            } else {
+                Button("Show answer") { store.showQuizAnswer() }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
+            }
+        }
+        .padding(24).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 26))
+    }
+}
+
+struct QuizResultsView: View {
+    @EnvironmentObject private var store: WordStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+    let session: QuizSession
+    let restart: () -> Void
+
+    var body: some View {
+        VStack(spacing: 24) {
+            ZStack {
+                Circle().fill(store.widgetSettings.appAccentColor.opacity(0.12)).frame(width: 110, height: 110)
+                Image(systemName: "party.popper.fill").font(.system(size: 48)).foregroundStyle(store.widgetSettings.appAccentColor)
+            }.scaleEffect(appeared || reduceMotion ? 1 : 0.5)
+            VStack(spacing: 10) {
+                Text("Quiz complete!").font(.largeTitle.weight(.bold))
+                Text(session.score == 100 ? "You remembered every word. Beautiful work!" : "Every review is a step forward. Well done!")
+                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
+            VStack(spacing: 6) {
+                Text("\(session.score)%").font(.system(size: 70, weight: .bold, design: .rounded)).foregroundStyle(store.widgetSettings.appAccentColor)
+                Text("\(session.remembered) of \(session.results.count) remembered").font(.headline)
+                Text("Based on your own ratings").font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 10) {
+                ForEach(ReviewRating.allCases, id: \.self) { rating in
+                    VStack(spacing: 8) {
+                        Text("\(session.count(rating))").font(.title2.bold())
+                        Text(rating.title).font(.subheadline)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 16)
+                        .background(store.widgetSettings.appAccentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                }
+            }
+            Text("Your review schedule is saved. Difficult words return sooner; familiar ones get more space.")
+                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Button("Another quiz", action: restart).buttonStyle(.borderedProminent).controlSize(.large)
+                .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
+        }
+        .padding(24).frame(maxWidth: .infinity)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 28))
+        .overlay(alignment: .top) { if !reduceMotion { QuizConfetti().frame(height: 400).allowsHitTesting(false).accessibilityHidden(true) } }
+        .sensoryFeedback(.success, trigger: appeared)
+        .onAppear {
+            if reduceMotion { appeared = true }
+            else { withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { appeared = true } }
+        }
+    }
+}
+
+struct QuizConfetti: View {
+    @EnvironmentObject private var store: WordStore
+    @State private var burst = false
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                ForEach(0..<36, id: \.self) { index in
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(index % 3 == 0 ? Color.orange : store.widgetSettings.appAccentColor.opacity(index % 2 == 0 ? 0.8 : 0.4))
+                        .frame(width: index % 2 == 0 ? 7 : 5, height: 11)
+                        .rotationEffect(.degrees(burst ? Double(index * 37) : 0))
+                        .position(x: geometry.size.width * CGFloat((index * 17) % 37) / 37,
+                                  y: burst ? CGFloat(180 + (index * 23) % 220) : -20)
+                        .opacity(burst ? 0 : 1)
+                        .animation(.easeOut(duration: 1.8).delay(Double(index % 5) * 0.04), value: burst)
+                }
+            }.onAppear { burst = true }
         }
     }
 }

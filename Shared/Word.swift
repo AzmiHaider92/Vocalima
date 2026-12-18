@@ -130,24 +130,118 @@ struct WidgetSettings: Codable, Equatable {
 }
 
 
-struct QuizSession {
-    private(set) var wordID: UUID?
+enum ReviewRating: String, Codable, CaseIterable {
+    case forgot, hard, easy
+    var title: String { rawValue.capitalized }
+    var remembered: Bool { self != .forgot }
+}
+
+struct WordReview: Codable, Equatable {
+    var due: Date
+    var intervalDays: Int
+    var rating: ReviewRating
+    var reviewCount: Int
+
+    static func scheduled(after previous: WordReview?, rating: ReviewRating, at now: Date,
+                          calendar: Calendar = .current) -> WordReview {
+        let oldInterval = min(365, max(0, previous?.intervalDays ?? 0))
+        let days: Int
+        switch rating {
+        case .forgot: days = 0
+        case .hard: days = min(365, max(1, Int(ceil(Double(oldInterval) * 1.2))))
+        case .easy: days = min(365, max(3, Int(ceil(Double(oldInterval) * 2.5))))
+        }
+        let due = days == 0 ? now.addingTimeInterval(600)
+            : (calendar.date(byAdding: .day, value: days, to: now) ?? now.addingTimeInterval(Double(days) * 86400))
+        return WordReview(due: due, intervalDays: days, rating: rating, reviewCount: (previous?.reviewCount ?? 0) + 1)
+    }
+
+    var intervalLabel: String { intervalDays == 0 ? "10 min" : "\(intervalDays) \(intervalDays == 1 ? "day" : "days")" }
+}
+
+struct QuizResult: Codable, Equatable {
+    let wordID: UUID
+    let english: String
+    let rating: ReviewRating
+}
+
+struct QuizSession: Codable, Equatable {
+    var id = UUID()
+    private(set) var wordIDs: [UUID]
+    private(set) var results: [QuizResult] = []
     private(set) var hintShown = false
     private(set) var answerShown = false
 
-    mutating func showHint() { hintShown = true }
-    mutating func showAnswer() { answerShown = true }
+    var wordID: UUID? { results.count < wordIDs.count ? wordIDs[results.count] : nil }
+    var isComplete: Bool { !wordIDs.isEmpty && results.count == wordIDs.count }
+    var remembered: Int { results.filter { $0.rating.remembered }.count }
+    var score: Int { results.isEmpty ? 0 : Int((Double(remembered) / Double(results.count) * 100).rounded()) }
+    func count(_ rating: ReviewRating) -> Int { results.filter { $0.rating == rating }.count }
+    mutating func showHint() { if wordID != nil { hintShown = true } }
+    mutating func showAnswer() { if wordID != nil { answerShown = true } }
 
-    mutating func reconcile(words: [Word]) {
+    @discardableResult
+    mutating func rate(_ rating: ReviewRating, word: Word) -> Bool {
+        guard answerShown, wordID == word.id, !isComplete else { return false }
+        results.append(QuizResult(wordID: word.id, english: word.english, rating: rating))
         hintShown = false
         answerShown = false
-        if !words.contains(where: { $0.id == wordID }) { next(words: words) }
+        return true
     }
 
-    mutating func next(words: [Word]) {
-        let others = words.filter { $0.id != wordID }
-        wordID = (others.isEmpty ? words : others).randomElement()?.id
-        hintShown = false
-        answerShown = false
+    mutating func reconcile(words: [Word]) {
+        let previousID = wordID
+        let available = Set(words.map(\.id))
+        let answered = Set(results.map(\.wordID))
+        wordIDs.removeAll { !available.contains($0) && !answered.contains($0) }
+        if previousID != wordID { hintShown = false; answerShown = false }
+    }
+}
+
+struct LearningState: Codable, Equatable {
+    var quizCount = 10
+    var reviews: [String: WordReview] = [:]
+    var session: QuizSession?
+
+    func dueCount(words: [Word], at now: Date = Date()) -> Int {
+        words.filter { (reviews[$0.id.uuidString]?.due ?? now) <= now }.count
+    }
+
+    mutating func start(words: [Word], at now: Date = Date()) {
+        // Due cards first, then new words, then optional early practice of
+        // future cards to fill the requested count. Never repeat a word.
+        let ordered = words.shuffled().sorted {
+            (reviews[$0.id.uuidString]?.due ?? now) < (reviews[$1.id.uuidString]?.due ?? now)
+        }
+        let ids = Array(ordered.prefix(min(50, max(1, quizCount)))).map(\.id)
+        session = ids.isEmpty ? nil : QuizSession(wordIDs: ids)
+    }
+
+    @discardableResult
+    mutating func rate(_ rating: ReviewRating, word: Word, at now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard session?.rate(rating, word: word) == true else { return false }
+        reviews[word.id.uuidString] = WordReview.scheduled(after: reviews[word.id.uuidString], rating: rating, at: now, calendar: calendar)
+        return true
+    }
+
+    mutating func reconcile(words: [Word]) {
+        quizCount = min(50, max(1, quizCount))
+        let available = Set(words.map { $0.id.uuidString })
+        reviews = reviews.filter { available.contains($0.key) }
+        session?.reconcile(words: words)
+        if session?.wordIDs.isEmpty == true { session = nil }
+    }
+
+    static func load() throws -> LearningState {
+        let url = try WordStorage.fileURL(named: "learning-state.json")
+        guard FileManager.default.fileExists(atPath: url.path) else { return LearningState() }
+        var value = try JSONDecoder().decode(LearningState.self, from: Data(contentsOf: url))
+        value.quizCount = min(50, max(1, value.quizCount))
+        return value
+    }
+
+    func save() throws {
+        try JSONEncoder().encode(self).write(to: WordStorage.fileURL(named: "learning-state.json"),
+                                            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }

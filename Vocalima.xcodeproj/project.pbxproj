@@ -330,8 +330,8 @@
 				"SWIFT_EMIT_LOC_STRINGS" = "YES";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks";
-				"CURRENT_PROJECT_VERSION" = "3";
-				"MARKETING_VERSION" = "1.2";
+				"CURRENT_PROJECT_VERSION" = "4";
+				"MARKETING_VERSION" = "1.3";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "$(BASE_BUNDLE_ID)";
 				"INFOPLIST_FILE" = "Vocalima/Info.plist";
 				"CODE_SIGN_ENTITLEMENTS" = "Vocalima/Vocalima.entitlements";
@@ -349,8 +349,8 @@
 				"SWIFT_EMIT_LOC_STRINGS" = "YES";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks";
-				"CURRENT_PROJECT_VERSION" = "3";
-				"MARKETING_VERSION" = "1.2";
+				"CURRENT_PROJECT_VERSION" = "4";
+				"MARKETING_VERSION" = "1.3";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "$(BASE_BUNDLE_ID)";
 				"INFOPLIST_FILE" = "Vocalima/Info.plist";
 				"CODE_SIGN_ENTITLEMENTS" = "Vocalima/Vocalima.entitlements";
@@ -376,8 +376,8 @@
 				"SWIFT_EMIT_LOC_STRINGS" = "YES";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				"CURRENT_PROJECT_VERSION" = "3";
-				"MARKETING_VERSION" = "1.2";
+				"CURRENT_PROJECT_VERSION" = "4";
+				"MARKETING_VERSION" = "1.3";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "$(BASE_BUNDLE_ID).widget";
 				"INFOPLIST_FILE" = "VocalimaWidget/Info.plist";
 				"CODE_SIGN_ENTITLEMENTS" = "VocalimaWidget/VocalimaWidget.entitlements";
@@ -396,8 +396,8 @@
 				"SWIFT_EMIT_LOC_STRINGS" = "YES";
 				"GENERATE_INFOPLIST_FILE" = "NO";
 				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				"CURRENT_PROJECT_VERSION" = "3";
-				"MARKETING_VERSION" = "1.2";
+				"CURRENT_PROJECT_VERSION" = "4";
+				"MARKETING_VERSION" = "1.3";
 				"PRODUCT_BUNDLE_IDENTIFIER" = "$(BASE_BUNDLE_ID).widget";
 				"INFOPLIST_FILE" = "VocalimaWidget/Info.plist";
 				"CODE_SIGN_ENTITLEMENTS" = "VocalimaWidget/VocalimaWidget.entitlements";
