@@ -225,13 +225,34 @@ struct StudyStreak: Codable, Equatable {
 struct GardenProgress: Codable, Equatable {
     var totalReviews = 0
     static let milestones = [0, 5, 15, 30, 60, 100]
-    var stage: Int { Self.milestones.lastIndex(where: { totalReviews >= $0 }) ?? 0 }
-    var title: String { ["Seedling", "Taking root", "Growing strong", "In bloom", "First fruit", "Flourishing"][stage] }
-    var nextMilestone: Int { Self.milestones.first(where: { $0 > totalReviews }) ?? ((totalReviews / 50 + 1) * 50) }
-    var fraction: Double {
-        let lower = totalReviews >= 100 ? totalReviews / 50 * 50 : Self.milestones[stage]
-        return Double(totalReviews - lower) / Double(nextMilestone - lower)
+
+    static func goal(for tree: Int) -> Int { 100 + 50 * (max(1, tree) - 1) }
+    static func end(of tree: Int) -> Int { let n = max(0, tree); return 25 * n * (n + 3) }
+    static func start(of tree: Int) -> Int { end(of: max(1, tree) - 1) }
+    static func stages(for tree: Int) -> [Int] {
+        let goal = goal(for: tree)
+        return milestones.map { Int(ceil(Double($0) * Double(goal) / 100)) }
     }
+    var completedTrees: Int {
+        let total = max(0, totalReviews)
+        var n = max(0, Int((sqrt(9 + Double(total) * 4 / 25) - 3) / 2))
+        while Self.end(of: n + 1) <= total { n += 1 }
+        while n > 0 && Self.end(of: n) > total { n -= 1 }
+        return n
+    }
+    var treeNumber: Int {
+        let completed = completedTrees
+        return completed > 0 && Self.end(of: completed) == totalReviews ? completed : completed + 1
+    }
+    var treeGoal: Int { Self.goal(for: treeNumber) }
+    var treeReviews: Int { max(0, totalReviews - Self.start(of: treeNumber)) }
+    var isTreeComplete: Bool { treeReviews >= treeGoal }
+    var stage: Int { Self.stages(for: treeNumber).lastIndex(where: { treeReviews >= $0 }) ?? 0 }
+    var title: String { ["Seedling", "Taking root", "Growing strong", "In bloom", "First fruit", "Flourishing"][stage] }
+    var nextMilestone: Int {
+        Self.stages(for: treeNumber).first(where: { $0 > treeReviews }).map { Self.start(of: treeNumber) + $0 } ?? (totalReviews + 1)
+    }
+    var fraction: Double { min(1, Double(treeReviews) / Double(treeGoal)) }
 }
 
 struct LearningState: Codable, Equatable {

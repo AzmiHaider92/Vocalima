@@ -117,3 +117,9 @@ Streak data is stored with learning progress. Older files without a streak field
 Home now contains the daily word followed by one overall progress card; the upcoming-words list and extra daily footer are removed. The card shows saved words, lifetime reviews, the tree’s growth stage and reviews to its next milestone. The pomegranate tree gently sways, with moving leaves, then blossoms and coral fruit. Reduce Motion shows a static illustration.
 
 Each accepted quiz rating adds one review. Growth milestones are 0, 5, 15, 30, 60 and 100 reviews (seedling through flourishing tree), followed by milestones every 50 reviews. Existing per-word review counts seed the garden on upgrade. The lifetime counter is persisted separately from individual word records, so deleting words or breaking a streak never shrinks the tree. New users still start with zero words and zero reviews.
+
+## Endless orchard
+
+The first tree keeps its 0/5/15/30/60/100 review stages. Tree 2 needs 150 additional reviews, tree 3 needs 200, then each next goal rises by 50. Stage thresholds scale in the same proportions, rounded up. At an exact completion total, Home shows the flourishing tree; the next review starts the next tree. Lifetime reviews are never spent or reset.
+
+View orchard opens a paginated collection of completed trees plus the current tree. Each tree has a deterministic design seeded by its number, with richer branch forks, foliage and fruit on later trees. Small-card detail is bounded for legibility and rendering cost, while goals, tree numbers and seeded variation continue. Orchard thumbnails are static; the current Home tree sways unless Reduce Motion is enabled. The orchard derives from the existing lifetime total, so upgrades retain all growth without needing a new stored history format.

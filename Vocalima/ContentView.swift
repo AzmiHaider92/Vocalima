@@ -486,6 +486,7 @@ struct StreakHeading: View {
 
 struct GardenProgressCard: View {
     @EnvironmentObject private var store: WordStore
+    @State private var showingOrchard = false
     private var progress: GardenProgress { store.learning.currentGarden }
 
     var body: some View {
@@ -493,12 +494,11 @@ struct GardenProgressCard: View {
             HStack {
                 Text("Your progress").font(.headline)
                 Spacer()
-                Text(progress.title).font(.caption.weight(.semibold))
-                    .foregroundStyle(store.widgetSettings.appAccentColor)
-                    .padding(.horizontal, 11).padding(.vertical, 6)
-                    .background(store.widgetSettings.appAccentColor.opacity(0.09), in: Capsule())
+                Button("View orchard") { showingOrchard = true }.font(.caption.weight(.semibold))
             }
-            PomegranateTree(stage: progress.stage).frame(height: 175).accessibilityHidden(true)
+            PomegranateTree(stage: progress.stage, treeNumber: progress.treeNumber).frame(height: 175).accessibilityHidden(true)
+            Text("Tree \(progress.treeNumber) · \(progress.title)").font(.subheadline.weight(.semibold))
+                .foregroundStyle(store.widgetSettings.appAccentColor).frame(maxWidth: .infinity)
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(store.collection.words.count)").font(.title2.bold()).monospacedDigit()
@@ -506,21 +506,91 @@ struct GardenProgressCard: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(progress.totalReviews)").font(.title2.bold()).monospacedDigit()
-                    Text("Reviews completed").font(.caption).foregroundStyle(.secondary)
+                    Text("Lifetime reviews").font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             ProgressView(value: progress.fraction).tint(store.widgetSettings.appAccentColor)
-            Text("Next growth at \(progress.nextMilestone) reviews.")
+            Text(progress.isTreeComplete ? "Tree \(progress.treeNumber) complete! Your next review plants a new tree." : "\(progress.treeReviews) / \(progress.treeGoal) reviews for this tree · Next growth in \(progress.nextMilestone - progress.totalReviews)")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(22).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+        .sheet(isPresented: $showingOrchard) { OrchardView() }
+    }
+}
+
+struct OrchardView: View {
+    @EnvironmentObject private var store: WordStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var page = 0
+    private let pageSize = 12
+    private var garden: GardenProgress { store.learning.currentGarden }
+    private var pages: Int { max(1, (garden.treeNumber + pageSize - 1) / pageSize) }
+    private var treeNumbers: [Int] {
+        let start = min(page, pages - 1) * pageSize + 1
+        return Array(start...min(start + pageSize - 1, garden.treeNumber))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    Text("Your endless orchard").font(.largeTitle.bold())
+                    Text("\(garden.completedTrees) trees grown · \(garden.totalReviews) lifetime reviews")
+                        .foregroundStyle(.secondary)
+                    Text("Every tree stays yours. Each new tree asks for a little more practice and grows a richer design.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
+                        ForEach(treeNumbers, id: \.self) { number in
+                            let complete = number <= garden.completedTrees
+                            VStack(spacing: 10) {
+                                PomegranateTree(stage: complete ? 5 : garden.stage, treeNumber: number, animated: false)
+                                    .frame(height: 130).accessibilityHidden(true)
+                                Text("Tree \(number)").font(.headline)
+                                Text(complete ? "Complete · \(GardenProgress.goal(for: number)) reviews" : "\(garden.title) · \(garden.treeReviews)/\(garden.treeGoal)")
+                                    .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                            }.padding(12).frame(maxWidth: .infinity)
+                                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                        }
+                    }
+                    if pages > 1 {
+                        HStack {
+                            Button("Previous") { page = max(0, page - 1) }.disabled(page == 0)
+                            Spacer()
+                            Text("\(page + 1) / \(pages)").font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Next") { page = min(pages - 1, page + 1) }.disabled(page >= pages - 1)
+                        }
+                    }
+                }.padding(22)
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle("Your orchard").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+        }.tint(store.widgetSettings.appAccentColor)
     }
 }
 
 struct PomegranateTree: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let stage: Int
+    var treeNumber = 1
+    var animated = true
+
+    private var detail: Int { min(8, max(0, treeNumber - 1)) }
+    private var seed: Double { Double(max(0, treeNumber - 1)) }
+    private var allLeaves: [(Double, Double, Double)] {
+        leaves + (0..<(detail * 4)).map { index in
+            let x = 130 + sin(Double(index) * 2.4 + seed * 0.73) * (55 + Double(detail) * 1.8)
+            let y = 48 + Double((index * 29) % 88)
+            return (x, y, x < 130 ? -35.0 : 35.0)
+        }
+    }
+    private var allFruit: [(Double, Double)] {
+        fruit + (0..<(detail * 2)).map { index in
+            (130 + sin(Double(index) * 2.1 + seed) * 65, 50 + Double((index * 31 + treeNumber * 7) % 90))
+        }
+    }
 
     private let leaves: [(Double, Double, Double)] = [
         (114,100,-40),(139,77,30),(91,81,-42),(161,98,30),(74,111,-45),
@@ -531,7 +601,7 @@ struct PomegranateTree: View {
     private let fruit: [(Double, Double)] = [(78,98),(176,100),(112,58),(147,123),(57,121),(196,73)]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion || !animated)) { timeline in
             Canvas { context, size in
                 let scale = min(size.width / 260, size.height / 190)
                 context.translateBy(x: (size.width - 260 * scale) / 2, y: (size.height - 190 * scale) / 2)
@@ -540,22 +610,22 @@ struct PomegranateTree: View {
                 context.fill(ground, with: .color(Color(red: 0.68, green: 0.84, blue: 0.75).opacity(0.3)))
                 var tree = context
                 tree.translateBy(x: 130, y: 170)
-                let wave = reduceMotion ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 1.4) * 0.018
+                let wave = reduceMotion || !animated ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 1.4) * 0.018
                 tree.rotate(by: .radians(wave))
                 let growth = [0.4, 0.58, 0.83, 0.94, 1.0, 1.0][min(5, max(0, stage))]
                 tree.scaleBy(x: growth, y: growth)
                 tree.translateBy(x: -130, y: -170)
-                drawTree(in: tree, time: reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate)
+                drawTree(in: tree, time: reduceMotion || !animated ? 0 : timeline.date.timeIntervalSinceReferenceDate)
             }
         }
     }
 
     private func drawTree(in context: GraphicsContext, time: Double) {
         let bark = Color(red: 0.47, green: 0.33, blue: 0.26)
-        let green = Color(red: 0.25, green: 0.54, blue: 0.39)
+        let green = treeNumber == 1 ? Color(red: 0.25, green: 0.54, blue: 0.39) : Color(hue: 0.40 + sin(seed * 0.8) * 0.035, saturation: 0.52, brightness: 0.54)
         var trunk = Path()
         trunk.move(to: CGPoint(x: 130, y: 171)); trunk.addCurve(to: CGPoint(x: 128, y: 43), control1: CGPoint(x: 119, y: 131), control2: CGPoint(x: 139, y: 87))
-        context.stroke(trunk, with: .color(bark), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+        context.stroke(trunk, with: .color(bark), style: StrokeStyle(lineWidth: 6 + CGFloat(detail) * 0.8, lineCap: .round))
         let branches: [(CGPoint, CGPoint, CGPoint)] = [
             (CGPoint(x:129,y:135),CGPoint(x:102,y:103),CGPoint(x:70,y:93)),
             (CGPoint(x:130,y:120),CGPoint(x:161,y:85),CGPoint(x:191,y:79)),
@@ -566,8 +636,18 @@ struct PomegranateTree: View {
             var path = Path(); path.move(to: branch.0); path.addQuadCurve(to: branch.2, control: branch.1)
             context.stroke(path, with: .color(bark), style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
-        let count = stage == 0 ? 4 : stage == 1 ? 10 : leaves.count
-        for (index, leaf) in leaves.prefix(count).enumerated() {
+        if stage >= 1 && detail > 0 {
+            for index in 0..<(detail * 2) {
+                let side = index % 2 == 0 ? -1.0 : 1.0
+                let y = 65.0 + Double((index * 19) % 70)
+                let x = 130 + side * (42 + sin(seed + Double(index)) * 17)
+                var twig = Path(); twig.move(to: CGPoint(x: 130, y: y + 22))
+                twig.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: 130 + side * 20, y: y - 6))
+                context.stroke(twig, with: .color(bark.opacity(0.8)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            }
+        }
+        let count = stage == 0 ? 4 + detail : stage == 1 ? 10 + detail * 2 : allLeaves.count
+        for (index, leaf) in allLeaves.prefix(count).enumerated() {
             var c = context
             c.translateBy(x: leaf.0, y: leaf.1)
             c.rotate(by: .degrees(leaf.2 + sin(time * 1.8 + Double(index)) * 3))
@@ -579,7 +659,7 @@ struct PomegranateTree: View {
             c.stroke(vein, with: .color(Color.white.opacity(0.25)), lineWidth: 1)
         }
         if stage >= 3 {
-            for (index, point) in fruit.enumerated() where stage == 3 || index >= (stage == 4 ? 2 : 6) {
+            for (index, point) in allFruit.enumerated() where stage == 3 || index >= (stage == 4 ? 2 + detail : allFruit.count) {
                 var c = context; c.translateBy(x: point.0, y: point.1)
                 for petal in 0..<5 {
                     var flower = c; flower.rotate(by: .degrees(Double(petal) * 72))
@@ -589,7 +669,7 @@ struct PomegranateTree: View {
             }
         }
         if stage >= 4 {
-            for point in fruit.prefix(stage == 4 ? 2 : 6) {
+            for point in allFruit.prefix(stage == 4 ? 2 + detail : allFruit.count) {
                 var c = context; c.translateBy(x: point.0, y: point.1)
                 c.fill(Path(ellipseIn: CGRect(x: -10, y: -2, width: 20, height: 22)), with: .color(Color(red: 0.94, green: 0.24, blue: 0.25)))
                 var crown = Path(); crown.move(to: CGPoint(x: -5, y: 0)); crown.addLine(to: CGPoint(x: -6, y: -7)); crown.addLine(to: CGPoint(x: -1, y: -4)); crown.addLine(to: CGPoint(x: 1, y: -9)); crown.addLine(to: CGPoint(x: 4, y: -4)); crown.addLine(to: CGPoint(x: 7, y: -7)); crown.addLine(to: CGPoint(x: 5, y: 0)); crown.closeSubpath()

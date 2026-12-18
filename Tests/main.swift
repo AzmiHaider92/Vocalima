@@ -180,7 +180,7 @@ check(growthState.currentGarden.totalReviews == 5, "Deleting words preserves lif
 check(growthState.currentStreak(at: reviewTime.addingTimeInterval(86400 * 3), calendar: calendar) == 0 && growthState.currentGarden.stage == 1, "Missed study days do not shrink tree")
 for (index, value) in GardenProgress.milestones.enumerated() {
  let milestone = GardenProgress(totalReviews: value)
- check(milestone.stage == index && milestone.fraction == 0 && milestone.nextMilestone > value, "Growth milestone boundary")
+ check(milestone.stage == index && milestone.nextMilestone > value, "Growth milestone boundary")
 }
 let savedGarden = try JSONDecoder().decode(LearningState.self, from: JSONEncoder().encode(growthState))
 check(savedGarden == growthState, "Garden persists with learning progress")
@@ -191,3 +191,18 @@ let oldReviewTotal = oldGarden.reviews.values.reduce(0) { $0 + $1.reviewCount }
 oldGarden.reconcile(words: [])
 check(oldGarden.currentGarden.totalReviews == oldReviewTotal, "Migration captures history before filtering deleted words")
 print("Passed garden milestones, review counting, migration, duplicate protection, persistence and permanent growth checks.")
+
+
+for (total, tree, reviews, grown) in [(0,1,0,0),(99,1,99,0),(100,1,100,1),(101,2,1,1),(249,2,149,1),(250,2,150,2),(251,3,1,2),(450,3,200,3),(451,4,1,3)] {
+ let orchard = GardenProgress(totalReviews: total)
+ check(orchard.treeNumber == tree && orchard.treeReviews == reviews && orchard.completedTrees == grown, "Orchard completion and next-tree boundaries")
+ check(orchard.fraction >= 0 && orchard.fraction <= 1, "Tree progress stays bounded")
+}
+check(GardenProgress.goal(for: 1) == 100 && GardenProgress.goal(for: 2) == 150 && GardenProgress.goal(for: 3) == 200, "Tree goals increase gently")
+check(GardenProgress.stages(for: 1) == [0,5,15,30,60,100], "First tree keeps all existing milestones")
+check(GardenProgress.stages(for: 2) == [0,8,23,45,90,150], "Later stage thresholds scale to their tree")
+let hugeOrchard = GardenProgress(totalReviews: 2_000_000_000)
+check(hugeOrchard.completedTrees > 1000 && hugeOrchard.treeGoal > 100 && hugeOrchard.nextMilestone > hugeOrchard.totalReviews, "Orchard continues far beyond initial trees without a fixed cap")
+let olderGarden = try JSONDecoder().decode(GardenProgress.self, from: Data("{\"totalReviews\":251}".utf8))
+check(olderGarden.treeNumber == 3 && olderGarden.completedTrees == 2, "Existing lifetime totals automatically populate the orchard")
+print("Passed endless orchard goals, scaled stages, exact completion boundaries, large totals and legacy migration checks.")
