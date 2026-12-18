@@ -536,7 +536,7 @@ struct OrchardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     Text("Your endless orchard").font(.largeTitle.bold())
-                    Text("\(garden.completedTrees) trees grown · \(garden.totalReviews) lifetime reviews")
+                    Text("Trees grown: \(garden.completedTrees) · \(garden.totalReviews) lifetime reviews")
                         .foregroundStyle(.secondary)
                     Text("Every tree stays yours. Each new tree asks for a little more practice and grows a richer design.")
                         .font(.subheadline).foregroundStyle(.secondary)

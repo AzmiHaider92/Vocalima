@@ -7,7 +7,7 @@ function load(saved,settings,extra={},progress){
  const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));if(progress)storage.set('vocalima-learning-v1',JSON.stringify(progress));
  const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
  return vm.runInNewContext(bootstrap+`
-;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
+;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
 }
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
@@ -99,7 +99,7 @@ console.log('PASS: streak completion, same-day deduplication, expiry/restart, DS
 
 const newGarden=load();assert.equal(newGarden.gardenInfo().totalReviews,0);assert.equal(newGarden.gardenInfo().stage,0);
 assert.match(newGarden.todayPage(),/Your progress/);assert.ok(!newGarden.todayPage().includes('Your next words'));
-for(const [i,total] of [0,5,15,30,60,100].entries()){const g=newGarden.gardenInfo({garden:{totalReviews:total}});assert.equal(g.stage,i);assert.equal(g.fraction,0);assert.ok(g.next>total)}
+for(const [i,total] of [0,5,15,30,60,100].entries()){const g=newGarden.gardenInfo({garden:{totalReviews:total}});assert.equal(g.stage,i);assert.ok(g.fraction>=0&&g.fraction<=1);assert.ok(g.next>total)}
 assert.match(newGarden.pomegranateTree(4),/garden-fruit/);assert.ok(!newGarden.pomegranateTree(0).includes('garden-fruit'));
 const upgradeGarden=load({words:[own],anchor:'2026-12-17'},null,{}, {quizCount:1,reviews:{own:{due:now-1,intervalDays:1,reviewCount:4}},session:null});
 assert.equal(upgradeGarden.gardenInfo().totalReviews,4);upgradeGarden.startQuiz(now);upgradeGarden.revealQuiz('answer');upgradeGarden.rateQuiz('easy',own.id,now);assert.equal(upgradeGarden.gardenInfo().totalReviews,5);assert.equal(upgradeGarden.gardenInfo().stage,1);
@@ -107,3 +107,14 @@ assert.equal(upgradeGarden.rateQuiz('easy',own.id,now),false);assert.equal(upgra
 upgradeGarden.state.words.splice(0);upgradeGarden.reconcileLearning();assert.equal(upgradeGarden.gardenInfo().totalReviews,5);
 const restoredGarden=load({words:[],anchor:'2026-12-17'},null,{},JSON.parse(upgradeGarden.saved()));assert.equal(restoredGarden.gardenInfo().totalReviews,5);
 console.log('PASS: simplified Home, zero-state garden, growth milestones, stage artwork, legacy review migration, duplicate protection and permanent persisted growth.');
+
+for(const [total,tree,progress,grown] of [[0,1,0,0],[99,1,99,0],[100,1,100,1],[101,2,1,1],[249,2,149,1],[250,2,150,2],[251,3,1,2],[450,3,200,3],[451,4,1,3]]){const g=fresh.gardenInfo({garden:{totalReviews:total}});assert.equal(g.treeNumber,tree);assert.equal(g.treeReviews,progress);assert.equal(g.completedTrees,grown)}
+assert.equal(fresh.treeGoal(1),100);assert.equal(fresh.treeGoal(2),150);assert.equal(fresh.treeGoal(3),200);
+assert.equal(fresh.treeStages(1).join(','),'0,5,15,30,60,100');assert.equal(fresh.treeStages(2).join(','),'0,8,23,45,90,150');
+assert.ok(fresh.gardenInfo({garden:{totalReviews:2000000000}}).completedTrees>1000);
+assert.notEqual(fresh.pomegranateTree(5,1,false),fresh.pomegranateTree(5,2,false));assert.notEqual(fresh.pomegranateTree(5,20,false),fresh.pomegranateTree(5,21,false));
+const history=load({words:[],anchor:'2026-12-17'},null,{}, {quizCount:10,reviews:{},garden:{totalReviews:251},session:null});
+assert.match(history.orchardPage(),/Trees grown: 2/);assert.match(history.orchardPage(),/Tree 3/);assert.match(history.orchardPage(),/Complete · 150 reviews/);
+assert.match(history.gardenCard(),/Tree 3 · Seedling/);assert.match(history.gardenCard(),/1 \/ 200 reviews/);
+const paged=load({words:[],anchor:'2026-12-17'},null,{}, {quizCount:10,reviews:{},garden:{totalReviews:10000000},session:null});assert.equal((paged.orchardPage().match(/class="orchard-tile"/g)||[]).length,12);assert.match(paged.orchardPage(),/data-orchard-page/);
+console.log('PASS: endless tree goals, completion boundaries, old-total migration, procedural variants, orchard collection and bounded pagination.');
