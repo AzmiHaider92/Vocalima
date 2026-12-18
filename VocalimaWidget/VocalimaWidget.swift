@@ -23,7 +23,7 @@ struct DailyProvider: TimelineProvider {
         let calendar = Calendar.current
         do {
             let collection = try WordStorage.load()
-            let settings = (try? WidgetSettings.load()) ?? WidgetSettings()
+            let settings = try WidgetSettings.load()
             // Precompute two weeks, so normal daily rotation requires neither
             // networking nor opening the app. Calendar addition respects DST.
             let entries = (0..<14).compactMap { offset -> DailyEntry? in
@@ -31,7 +31,9 @@ struct DailyProvider: TimelineProvider {
                 let date = offset == 0 ? now : day
                 return DailyEntry(date: date, word: collection.word(for: date, calendar: calendar), settings: settings)
             }
-            let next = calendar.date(byAdding: .day, value: 14, to: calendar.startOfDay(for: now))!
+            // Keep future daily entries for rotation, and periodically retry
+            // shared settings if iOS coalesces a colour-change reload request.
+            let next = now.addingTimeInterval(3600)
             completion(Timeline(entries: entries, policy: .after(next)))
         } catch {
             completion(Timeline(entries: [DailyEntry(date: now, word: nil, storageUnavailable: true)],
@@ -40,7 +42,7 @@ struct DailyProvider: TimelineProvider {
     }
 
     private func currentEntry() -> DailyEntry {
-        do { return DailyEntry(date: .now, word: try WordStorage.load().word(for: .now), settings: (try? WidgetSettings.load()) ?? WidgetSettings()) }
+        do { return DailyEntry(date: .now, word: try WordStorage.load().word(for: .now), settings: try WidgetSettings.load()) }
         catch { return DailyEntry(date: .now, word: nil, storageUnavailable: true) }
     }
 }

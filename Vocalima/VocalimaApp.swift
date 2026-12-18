@@ -18,7 +18,31 @@ final class WordStore: ObservableObject {
     @Published private(set) var widgetSettings = WidgetSettings()
     @Published var error: String?
 
+    private var widgetNeedsRefresh = false
+    private var pendingWidgetRefresh: Task<Void, Never>?
+
     init() { reload() }
+
+    private func requestWidgetRefresh() {
+        widgetNeedsRefresh = true
+        pendingWidgetRefresh?.cancel()
+        // A custom colour picker emits many values. Reload once it settles.
+        pendingWidgetRefresh = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(350)) }
+            catch { return }
+            guard let self else { return }
+            WidgetCenter.shared.reloadTimelines(ofKind: WordStorage.widgetKind)
+            self.pendingWidgetRefresh = nil
+        }
+    }
+
+    func refreshWidgetBeforeLeaving() {
+        guard widgetNeedsRefresh else { return }
+        pendingWidgetRefresh?.cancel()
+        pendingWidgetRefresh = nil
+        WidgetCenter.shared.reloadTimelines(ofKind: WordStorage.widgetKind)
+        widgetNeedsRefresh = false
+    }
 
     func reload() {
         do {
@@ -32,7 +56,7 @@ final class WordStore: ObservableObject {
         do {
             try settings.save()
             widgetSettings = settings
-            WidgetCenter.shared.reloadTimelines(ofKind: WordStorage.widgetKind)
+            requestWidgetRefresh()
         } catch { self.error = error.localizedDescription }
     }
 
@@ -41,7 +65,7 @@ final class WordStore: ObservableObject {
         try updated.upsert(word)
         try WordStorage.save(updated)
         collection = updated
-        WidgetCenter.shared.reloadTimelines(ofKind: WordStorage.widgetKind)
+        requestWidgetRefresh()
     }
 
     func delete(ids: Set<UUID>) {
@@ -50,7 +74,7 @@ final class WordStore: ObservableObject {
         do {
             try WordStorage.save(updated)
             collection = updated
-            WidgetCenter.shared.reloadTimelines(ofKind: WordStorage.widgetKind)
+            requestWidgetRefresh()
         } catch { self.error = error.localizedDescription }
     }
 }

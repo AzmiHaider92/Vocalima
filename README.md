@@ -8,9 +8,9 @@ Follow [the native installation guide](INSTALL_IPHONE.md). GitHub builds the rea
 
 ## Try the design on your iPhone
 
-[Open the interactive Vocalima design preview](https://vocalima-design-azmi.sinceregazelle2.chatgpt.site). Open the link in Safari and sign in with the same ChatGPT account if prompted. You can add/edit/delete words, search the list, change light/dark appearance, and configure widget size and app style colour in Settings. No Apple Developer membership is needed for this browser preview.
+[Open the interactive Vocalima design preview](https://vocalima-design-azmi.sinceregazelle2.chatgpt.site). Open the link in Safari and sign in with the same ChatGPT account if prompted. You can add/edit/delete words, search the list, practise saved words in Quiz, change light/dark appearance, and configure widget size and app style colour in Settings. No Apple Developer membership is needed for this browser preview.
 
-The preview starts with zero words and stores changes in that browser. Old unedited demo entries are removed on upgrade; added and edited words are kept. It is an interactive design prototype; it does not install a native iOS widget or run Apple's on-device model. The native app now has the same Home, My Words, and Settings structure, fixed pomegranate branding, style controls, and light/dark appearance. Native compilation and physical-device behavior are checked separately from the browser preview. The preview source is in [DesignPreview/index.html](DesignPreview/index.html).
+The preview starts with zero words and stores changes in that browser. Old unedited demo entries are removed on upgrade; added and edited words are kept. It is an interactive design prototype; it does not install a native iOS widget or run Apple's on-device model. The native app now has the same Home, My Words, Quiz, and Settings structure, fixed pomegranate branding, style controls, and light/dark appearance. Native compilation and physical-device behavior are checked separately from the browser preview. The preview source is in [DesignPreview/index.html](DesignPreview/index.html).
 
 For local native testing, use the IPA and AltStore route above. GitHub’s hosted Mac compiles the project without you owning a Mac. TestFlight is an optional later distribution route that requires Apple Developer Program membership; it is not needed for the current free sideloading route.
 
@@ -87,3 +87,9 @@ After opening in Xcode, also verify: initial empty widget, adding the first word
 - [Apple: Configuring App Groups](https://developer.apple.com/documentation/xcode/configuring-app-groups)
 - [Apple: Developer account overview](https://developer.apple.com/help/account/basics/about-your-developer-account)
 - [MyMemory API specifications](https://mymemory.translated.net/doc/spec.php)
+
+## Quiz and widget updates
+
+Quiz draws only from saved words. Show hint reveals the English example; Show answer reveals the Arabic meaning. Next word chooses another saved word when possible, hiding the hint and answer again. A one-word list offers Try again.
+
+Colour and vocabulary changes are saved to shared storage before requesting a widget update. Custom colour changes are coalesced, with a final refresh request when the app enters the background. The widget requests a periodic hourly reload as a recovery path while retaining future daily word entries. iOS controls the actual refresh timing; an update request cannot guarantee an immediate redraw.

@@ -3,7 +3,7 @@ const html=fs.readFileSync(__dirname+'/app.html','utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(script);
 const bootstrap=script.split("\ndocument.querySelectorAll('.nav button')")[0];
-function load(saved,settings){const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));const context={localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};return vm.runInNewContext(bootstrap+'\n;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast})',context)}
+function load(saved,settings){const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));const context={localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};return vm.runInNewContext(bootstrap+'\n;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,quizPage,nextQuiz,quizWord,showHint:()=>{quiz.hint=true},showAnswer:()=>{quiz.answer=true}})',context)}
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
 const own={id:'own',english:'myword',arabic:'كلمتي',example:'This is my own sentence.'};
@@ -20,3 +20,16 @@ for(const hex of ['#6250c9','#2657aa','#167367','#a43f69','#303344','#f3e9ce','#
  assert.equal(p.colour,hex);
 }
 console.log('PASS: empty first launch, safe demo migration, preserved user edits, default/saved widget settings, readable contrast, and current JavaScript syntax.');
+
+const quizState=load({words:[],anchor:'2026-12-17'});
+assert.match(quizState.quizPage(),/Your quiz starts with a word/);
+const q=load({words:[own],anchor:'2026-12-17'});
+assert.equal(q.quizWord().id,own.id);
+assert.ok(!q.quizPage().includes(own.example) && !q.quizPage().includes(own.arabic));
+q.showHint();assert.ok(q.quizPage().includes(own.example));assert.ok(!q.quizPage().includes(own.arabic));
+q.showAnswer();assert.ok(q.quizPage().includes(own.arabic));
+q.nextQuiz();assert.ok(!q.quizPage().includes(own.example) && !q.quizPage().includes(own.arabic));
+q.state.words.push({...own,id:'second',english:'other'});q.nextQuiz();assert.equal(q.quizWord().id,'second');
+q.state.words.splice(1,1);assert.equal(q.quizWord().id,own.id);
+q.state.words.splice(0);assert.match(q.quizPage(),/Your quiz starts with a word/);
+console.log('PASS: quiz empty state, hidden meaning/sentence, independent reveals, retry, no immediate repeat, and deleted words.');

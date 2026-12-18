@@ -10,6 +10,7 @@ struct ContentView: View {
         TabView {
             VocabularyHomeView().tabItem { Label("Home", systemImage: "sun.max") }
             VocabularyWordsView().tabItem { Label("My words", systemImage: "book") }
+            VocabularyQuizView().tabItem { Label("Quiz", systemImage: "questionmark.circle") }
             WidgetSettingsView().tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .tint(store.widgetSettings.appAccentColor)
@@ -19,6 +20,7 @@ struct ContentView: View {
         )) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.reload() }
+            if phase == .background { store.refreshWidgetBeforeLeaving() }
         }
     }
 }
@@ -258,6 +260,78 @@ struct VocalimaBrandTitle: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityHidden(true)
             Text("Vocalima").font(.headline).foregroundStyle(.primary)
+        }
+    }
+}
+
+
+struct VocabularyQuizView: View {
+    @EnvironmentObject private var store: WordStore
+    @State private var session = QuizSession()
+    @State private var adding = false
+
+    private var word: Word? { store.collection.words.first { $0.id == session.wordID } }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("A LITTLE PRACTICE").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
+                        Text("What does it mean?").font(.title.weight(.semibold))
+                        Text("Try to remember the Arabic meaning.").foregroundStyle(.secondary)
+                    }
+                    if let word {
+                        VStack(alignment: .leading, spacing: 22) {
+                            Label("Your word", systemImage: "questionmark.circle")
+                                .font(.caption.weight(.semibold)).foregroundStyle(store.widgetSettings.appAccentColor)
+                            Text(word.english).font(.system(size: 48, design: .serif))
+                                .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                            if !word.partOfSpeech.isEmpty { Text(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary) }
+                            Divider()
+                            if session.hintShown {
+                                Text("IN A SENTENCE").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
+                                Text(word.example.isEmpty ? "No sentence saved for this word." : word.example).lineSpacing(6)
+                            } else {
+                                Button("Show hint", systemImage: "lightbulb") { session.showHint() }
+                                    .buttonStyle(.bordered).controlSize(.large)
+                            }
+                            if session.answerShown {
+                                Text("ARABIC MEANING").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
+                                Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
+                                    .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
+                            } else {
+                                Button("Show answer") { session.showAnswer() }
+                                    .buttonStyle(.borderedProminent).controlSize(.large)
+                                    .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
+                            }
+                        }
+                        .padding(26).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                        Button(store.collection.words.count == 1 ? "Try again" : "Next word", systemImage: "arrow.clockwise") {
+                            session.next(words: store.collection.words)
+                        }
+                        .buttonStyle(.bordered).controlSize(.large).frame(maxWidth: .infinity)
+                    } else {
+                        VStack(spacing: 20) {
+                            Image(systemName: "questionmark.circle").font(.largeTitle).foregroundStyle(store.widgetSettings.appAccentColor)
+                            Text("Your quiz starts with a word.").font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                            Text("Add a word to your list, then come back to practise.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                            Button("Add a word") { adding = true }
+                                .buttonStyle(.borderedProminent).tint(store.widgetSettings.backgroundColor)
+                                .foregroundStyle(store.widgetSettings.textColor)
+                        }
+                        .padding(28).frame(maxWidth: .infinity, minHeight: 340)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+                    }
+                }.padding(22)
+            }
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle("Quiz").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .principal) { VocalimaBrandTitle() } }
+            .sheet(isPresented: $adding) { WordEditor() }
+            .onAppear { session.reconcile(words: store.collection.words) }
+            .onChange(of: store.collection.words) { _, words in session.reconcile(words: words) }
         }
     }
 }

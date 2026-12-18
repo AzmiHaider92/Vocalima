@@ -128,3 +128,26 @@ struct WidgetSettings: Codable, Equatable {
         )
     }
 }
+
+
+struct QuizSession {
+    private(set) var wordID: UUID?
+    private(set) var hintShown = false
+    private(set) var answerShown = false
+
+    mutating func showHint() { hintShown = true }
+    mutating func showAnswer() { answerShown = true }
+
+    mutating func reconcile(words: [Word]) {
+        hintShown = false
+        answerShown = false
+        if !words.contains(where: { $0.id == wordID }) { next(words: words) }
+    }
+
+    mutating func next(words: [Word]) {
+        let others = words.filter { $0.id != wordID }
+        wordID = (others.isEmpty ? words : others).randomElement()?.id
+        hintShown = false
+        answerShown = false
+    }
+}
