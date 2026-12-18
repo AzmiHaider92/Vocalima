@@ -222,12 +222,29 @@ struct StudyStreak: Codable, Equatable {
     }
 }
 
+struct GardenProgress: Codable, Equatable {
+    var totalReviews = 0
+    static let milestones = [0, 5, 15, 30, 60, 100]
+    var stage: Int { Self.milestones.lastIndex(where: { totalReviews >= $0 }) ?? 0 }
+    var title: String { ["Seedling", "Taking root", "Growing strong", "In bloom", "First fruit", "Flourishing"][stage] }
+    var nextMilestone: Int { Self.milestones.first(where: { $0 > totalReviews }) ?? ((totalReviews / 50 + 1) * 50) }
+    var fraction: Double {
+        let lower = totalReviews >= 100 ? totalReviews / 50 * 50 : Self.milestones[stage]
+        return Double(totalReviews - lower) / Double(nextMilestone - lower)
+    }
+}
+
 struct LearningState: Codable, Equatable {
     var quizCount = 10
     var reviews: [String: WordReview] = [:]
     var session: QuizSession?
     // Optional so existing learning-state files decode without losing progress.
     var streak: StudyStreak?
+    var garden: GardenProgress?
+
+    var currentGarden: GardenProgress {
+        garden ?? GardenProgress(totalReviews: reviews.values.reduce(0) { $0 + max(0, $1.reviewCount) })
+    }
 
     func currentStreak(at now: Date = Date(), calendar: Calendar = .current) -> Int {
         streak?.activeCount(at: now, calendar: calendar) ?? 0
@@ -251,6 +268,9 @@ struct LearningState: Codable, Equatable {
     @discardableResult
     mutating func rate(_ rating: ReviewRating, word: Word, at now: Date = Date(), calendar: Calendar = .current) -> Bool {
         guard session?.rate(rating, word: word) == true else { return false }
+        var growth = currentGarden
+        growth.totalReviews += 1
+        garden = growth
         reviews[word.id.uuidString] = WordReview.scheduled(after: reviews[word.id.uuidString], rating: rating, at: now, calendar: calendar)
         if session?.isComplete == true {
             var updated = streak ?? StudyStreak()
@@ -261,6 +281,8 @@ struct LearningState: Codable, Equatable {
     }
 
     mutating func reconcile(words: [Word]) {
+        // Seed from existing review history before removing deleted word IDs.
+        if garden == nil { garden = currentGarden }
         quizCount = min(50, max(1, quizCount))
         let available = Set(words.map { $0.id.uuidString })
         reviews = reviews.filter { available.contains($0.key) }

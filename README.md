@@ -111,3 +111,9 @@ The completion score is the percentage self-rated Hard or Easy, with separate Fo
 Home shows “Streak: N days” with an outlined grey flame at zero and a filled orange flame while active. Completing any quiz, including optional practice, counts as a study day regardless of score. Multiple completions on one local calendar day count once. Yesterday’s streak remains active until today ends; missing a full day resets the displayed count to zero, and the next completion starts at one. Calendar day arithmetic handles daylight-saving changes; Home rechecks the count each minute and when the app becomes active.
 
 Streak data is stored with learning progress. Older files without a streak field still load with all existing vocabulary, review schedules, preferences and quiz results; counting starts with the first quiz completion after the update.
+
+## Home progress garden
+
+Home now contains the daily word followed by one overall progress card; the upcoming-words list and extra daily footer are removed. The card shows saved words, lifetime reviews, the tree’s growth stage and reviews to its next milestone. The pomegranate tree gently sways, with moving leaves, then blossoms and coral fruit. Reduce Motion shows a static illustration.
+
+Each accepted quiz rating adds one review. Growth milestones are 0, 5, 15, 30, 60 and 100 reviews (seedling through flourishing tree), followed by milestones every 50 reviews. Existing per-word review counts seed the garden on upgrade. The lifetime counter is persisted separately from individual word records, so deleting words or breaking a streak never shrinks the tree. New users still start with zero words and zero reviews.

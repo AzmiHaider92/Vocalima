@@ -163,3 +163,31 @@ legacyObject.removeValue(forKey: "streak")
 let legacy = try JSONDecoder().decode(LearningState.self, from: JSONSerialization.data(withJSONObject: legacyObject))
 check(legacy.streak == nil && legacy.session == streakQuiz.session && legacy.reviews == streakQuiz.reviews && legacy.quizCount == 2, "Older progress loads without resetting existing data")
 print("Passed streak completion, same-day deduplication, missed days, DST, year boundaries, rollback, persistence and legacy migration checks.")
+
+
+var growthState = LearningState()
+check(growthState.currentGarden.totalReviews == 0 && growthState.currentGarden.stage == 0, "Garden starts as a seedling")
+growthState.reviews[a.id.uuidString] = WordReview(due: reviewTime, intervalDays: 1, rating: .hard, reviewCount: 4)
+check(growthState.currentGarden.totalReviews == 4, "Existing review counts seed growth")
+growthState.start(words: [a], at: reviewTime)
+check(!growthState.rate(.easy, word: a, at: reviewTime) && growthState.currentGarden.totalReviews == 4, "Invalid ratings do not grow tree")
+growthState.session?.showAnswer()
+growthState.rate(.easy, word: a, at: reviewTime)
+check(growthState.currentGarden.totalReviews == 5 && growthState.currentGarden.stage == 1, "One accepted review advances one milestone without double counting migration")
+check(!growthState.rate(.easy, word: a, at: reviewTime) && growthState.currentGarden.totalReviews == 5, "Duplicate taps cannot inflate garden")
+growthState.reconcile(words: [])
+check(growthState.currentGarden.totalReviews == 5, "Deleting words preserves lifetime growth")
+check(growthState.currentStreak(at: reviewTime.addingTimeInterval(86400 * 3), calendar: calendar) == 0 && growthState.currentGarden.stage == 1, "Missed study days do not shrink tree")
+for (index, value) in GardenProgress.milestones.enumerated() {
+ let milestone = GardenProgress(totalReviews: value)
+ check(milestone.stage == index && milestone.fraction == 0 && milestone.nextMilestone > value, "Growth milestone boundary")
+}
+let savedGarden = try JSONDecoder().decode(LearningState.self, from: JSONEncoder().encode(growthState))
+check(savedGarden == growthState, "Garden persists with learning progress")
+var oldGardenObject = try JSONSerialization.jsonObject(with: JSONEncoder().encode(learning)) as! [String: Any]
+oldGardenObject.removeValue(forKey: "garden")
+var oldGarden = try JSONDecoder().decode(LearningState.self, from: JSONSerialization.data(withJSONObject: oldGardenObject))
+let oldReviewTotal = oldGarden.reviews.values.reduce(0) { $0 + $1.reviewCount }
+oldGarden.reconcile(words: [])
+check(oldGarden.currentGarden.totalReviews == oldReviewTotal, "Migration captures history before filtering deleted words")
+print("Passed garden milestones, review counting, migration, duplicate protection, persistence and permanent growth checks.")

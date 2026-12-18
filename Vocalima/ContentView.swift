@@ -32,14 +32,6 @@ struct ContentView: View {
 struct VocabularyHomeView: View {
     @EnvironmentObject private var store: WordStore
     @State private var adding = false
-    @State private var editing: Word?
-
-    private var nextWords: [Word] {
-        let words = store.collection.words
-        guard words.count > 1 else { return [] }
-        let index = store.collection.dayOffset(for: .now) % words.count
-        return (1...min(3, words.count - 1)).map { words[(index + $0) % words.count] }
-    }
 
     var body: some View {
         NavigationStack {
@@ -87,23 +79,7 @@ struct VocabularyHomeView: View {
                             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
                         }
                     }
-                    if !store.collection.words.isEmpty {
-                        Label("One word today. A new one tomorrow.", systemImage: "clock").font(.caption).foregroundStyle(.secondary)
-                    }
-                    if !nextWords.isEmpty {
-                        Text("Your next words").font(.headline)
-                        ForEach(nextWords) { word in
-                            Button { editing = word } label: {
-                                HStack {
-                                    Text(word.english).font(.system(.title3, design: .serif)).foregroundStyle(.primary)
-                                    Spacer(minLength: 12)
-                                    Text(word.arabic).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                                        .environment(\.layoutDirection, .rightToLeft)
-                                }
-                                .padding(18).background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-                            }
-                        }
-                    }
+                    GardenProgressCard()
                 }
                 .padding(22)
             }
@@ -120,7 +96,6 @@ struct VocabularyHomeView: View {
                 }
             }
             .sheet(isPresented: $adding) { WordEditor() }
-            .sheet(item: $editing) { WordEditor(existing: $0) }
         }
     }
 }
@@ -505,5 +480,122 @@ struct StreakHeading: View {
         .font(.title.weight(.semibold))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Complete a quiz each day to keep your streak")
+    }
+}
+
+
+struct GardenProgressCard: View {
+    @EnvironmentObject private var store: WordStore
+    private var progress: GardenProgress { store.learning.currentGarden }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Your progress").font(.headline)
+                Spacer()
+                Text(progress.title).font(.caption.weight(.semibold))
+                    .foregroundStyle(store.widgetSettings.appAccentColor)
+                    .padding(.horizontal, 11).padding(.vertical, 6)
+                    .background(store.widgetSettings.appAccentColor.opacity(0.09), in: Capsule())
+            }
+            PomegranateTree(stage: progress.stage).frame(height: 175).accessibilityHidden(true)
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(store.collection.words.count)").font(.title2.bold()).monospacedDigit()
+                    Text("Words saved").font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(progress.totalReviews)").font(.title2.bold()).monospacedDigit()
+                    Text("Reviews completed").font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ProgressView(value: progress.fraction).tint(store.widgetSettings.appAccentColor)
+            Text("\(progress.nextMilestone - progress.totalReviews) more reviews to your next growth milestone.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(22).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+    }
+}
+
+struct PomegranateTree: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let stage: Int
+
+    private let leaves: [(Double, Double, Double)] = [
+        (114,100,-40),(139,77,30),(91,81,-42),(161,98,30),(74,111,-45),
+        (181,122,35),(104,54,-35),(151,47,30),(54,84,-35),(197,87,38),
+        (77,49,-40),(175,52,38),(126,32,-20),(99,125,-35),(156,131,35),
+        (49,116,-30),(207,116,35),(61,62,-38),(191,62,40),(126,70,5)
+    ]
+    private let fruit: [(Double, Double)] = [(78,98),(176,100),(112,58),(147,123),(57,121),(196,73)]
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion)) { timeline in
+            Canvas { context, size in
+                let scale = min(size.width / 260, size.height / 190)
+                context.translateBy(x: (size.width - 260 * scale) / 2, y: (size.height - 190 * scale) / 2)
+                context.scaleBy(x: scale, y: scale)
+                let ground = Path(ellipseIn: CGRect(x: 83, y: 168, width: 94, height: 10))
+                context.fill(ground, with: .color(Color(red: 0.68, green: 0.84, blue: 0.75).opacity(0.3)))
+                var tree = context
+                tree.translateBy(x: 130, y: 170)
+                let wave = reduceMotion ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 1.4) * 0.018
+                tree.rotate(by: .radians(wave))
+                let growth = [0.4, 0.58, 0.83, 0.94, 1.0, 1.0][min(5, max(0, stage))]
+                tree.scaleBy(x: growth, y: growth)
+                tree.translateBy(x: -130, y: -170)
+                drawTree(in: tree, time: reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate)
+            }
+        }
+    }
+
+    private func drawTree(in context: GraphicsContext, time: Double) {
+        let bark = Color(red: 0.47, green: 0.33, blue: 0.26)
+        let green = Color(red: 0.25, green: 0.54, blue: 0.39)
+        var trunk = Path()
+        trunk.move(to: CGPoint(x: 130, y: 171)); trunk.addCurve(to: CGPoint(x: 128, y: 43), control1: CGPoint(x: 119, y: 131), control2: CGPoint(x: 139, y: 87))
+        context.stroke(trunk, with: .color(bark), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+        let branches: [(CGPoint, CGPoint, CGPoint)] = [
+            (CGPoint(x:129,y:135),CGPoint(x:102,y:103),CGPoint(x:70,y:93)),
+            (CGPoint(x:130,y:120),CGPoint(x:161,y:85),CGPoint(x:191,y:79)),
+            (CGPoint(x:129,y:97),CGPoint(x:103,y:64),CGPoint(x:79,y:48)),
+            (CGPoint(x:130,y:82),CGPoint(x:152,y:53),CGPoint(x:174,y:46))
+        ]
+        for (index, branch) in branches.enumerated() where stage >= 1 || index < 2 {
+            var path = Path(); path.move(to: branch.0); path.addQuadCurve(to: branch.2, control: branch.1)
+            context.stroke(path, with: .color(bark), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+        let count = stage == 0 ? 4 : stage == 1 ? 10 : leaves.count
+        for (index, leaf) in leaves.prefix(count).enumerated() {
+            var c = context
+            c.translateBy(x: leaf.0, y: leaf.1)
+            c.rotate(by: .degrees(leaf.2 + sin(time * 1.8 + Double(index)) * 3))
+            var shape = Path(); shape.move(to: .zero)
+            shape.addQuadCurve(to: CGPoint(x: 0, y: -29), control: CGPoint(x: -15, y: -18))
+            shape.addQuadCurve(to: .zero, control: CGPoint(x: 15, y: -18))
+            c.fill(shape, with: .color(index % 3 == 0 ? Color(red: 0.56, green: 0.76, blue: 0.61) : green))
+            var vein = Path(); vein.move(to: CGPoint(x: 0, y: -3)); vein.addLine(to: CGPoint(x: 0, y: -24))
+            c.stroke(vein, with: .color(Color.white.opacity(0.25)), lineWidth: 1)
+        }
+        if stage >= 3 {
+            for (index, point) in fruit.enumerated() where stage == 3 || index >= (stage == 4 ? 2 : 6) {
+                var c = context; c.translateBy(x: point.0, y: point.1)
+                for petal in 0..<5 {
+                    var flower = c; flower.rotate(by: .degrees(Double(petal) * 72))
+                    flower.fill(Path(ellipseIn: CGRect(x: -3, y: -9, width: 6, height: 10)), with: .color(Color(red: 0.96, green: 0.57, blue: 0.48)))
+                }
+                c.fill(Path(ellipseIn: CGRect(x: -2, y: -2, width: 4, height: 4)), with: .color(Color(red: 1, green: 0.84, blue: 0.5)))
+            }
+        }
+        if stage >= 4 {
+            for point in fruit.prefix(stage == 4 ? 2 : 6) {
+                var c = context; c.translateBy(x: point.0, y: point.1)
+                c.fill(Path(ellipseIn: CGRect(x: -10, y: -2, width: 20, height: 22)), with: .color(Color(red: 0.94, green: 0.24, blue: 0.25)))
+                var crown = Path(); crown.move(to: CGPoint(x: -5, y: 0)); crown.addLine(to: CGPoint(x: -6, y: -7)); crown.addLine(to: CGPoint(x: -1, y: -4)); crown.addLine(to: CGPoint(x: 1, y: -9)); crown.addLine(to: CGPoint(x: 4, y: -4)); crown.addLine(to: CGPoint(x: 7, y: -7)); crown.addLine(to: CGPoint(x: 5, y: 0)); crown.closeSubpath()
+                c.fill(crown, with: .color(Color(red: 0.94, green: 0.24, blue: 0.25)))
+                c.fill(Path(ellipseIn: CGRect(x: -5, y: 3, width: 4, height: 7)), with: .color(Color.white.opacity(0.35)))
+            }
+        }
     }
 }
