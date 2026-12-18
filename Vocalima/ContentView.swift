@@ -510,7 +510,7 @@ struct GardenProgressCard: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             ProgressView(value: progress.fraction).tint(store.widgetSettings.appAccentColor)
-            Text("\(progress.nextMilestone - progress.totalReviews) more reviews to your next growth milestone.")
+            Text("Next growth at \(progress.nextMilestone) reviews.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(22).frame(maxWidth: .infinity, alignment: .leading)
