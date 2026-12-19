@@ -10,6 +10,9 @@ struct VocalimaApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView().environmentObject(store).environmentObject(pronunciation)
+                .environment(\.interfaceLanguage, store.widgetSettings.language)
+                .environment(\.layoutDirection, store.widgetSettings.language.isArabic ? .rightToLeft : .leftToRight)
+                .environment(\.locale, Locale(identifier: store.widgetSettings.language.rawValue))
         }
     }
 }

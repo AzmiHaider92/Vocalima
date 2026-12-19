@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct ContentView: View {
+    @Environment(\.interfaceLanguage) private var language
     @EnvironmentObject private var pronunciation: PronunciationPlayer
     @EnvironmentObject private var store: WordStore
     @Environment(\.scenePhase) private var scenePhase
@@ -27,9 +28,9 @@ struct ContentView: View {
         }
         .tint(store.widgetSettings.appAccentColor)
         .preferredColorScheme(dark ? .dark : .light)
-        .alert("Couldn’t update Vocalima · تعذّر التحديث", isPresented: Binding(
+        .alert(language.text("Couldn’t update Vocalima"), isPresented: Binding(
             get: { store.error != nil }, set: { if !$0 { store.error = nil } }
-        )) { Button("OK · حسنًا") { store.error = nil } } message: { Text(ArabicCopy.accessible(store.error ?? "") + (ArabicCopy.translation(store.error ?? "") == nil ? "\nتعذّر إكمال العملية. حاول مجددًا." : "")) }
+        )) { Button(language.text("OK")) { store.error = nil } } message: { Text(language.errorText(store.error ?? "")) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.reload() }
             if phase == .background {
@@ -52,6 +53,7 @@ struct ContentView: View {
 }
 
 struct VocabularyHomeView: View {
+    @Environment(\.interfaceLanguage) private var language
     @EnvironmentObject private var store: WordStore
     @State private var adding = false
 
@@ -74,17 +76,17 @@ struct VocabularyHomeView: View {
                             VStack(alignment: .leading, spacing: 16) {
                                 Label { BilingualText("Today’s word") } icon: { Image(systemName: "sun.max") }.font(.caption.weight(.semibold)).foregroundStyle(store.widgetSettings.appAccentColor)
                                 HStack(alignment: .center, spacing: 12) {
-                                    Text(word.english).font(.system(size: 52, weight: .regular, design: .serif))
-                                        .minimumScaleFactor(0.55).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                                    Text(word.english).environment(\.layoutDirection, .leftToRight).font(.system(size: 52, weight: .regular, design: .serif))
+                                        .minimumScaleFactor(0.55).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .leftToRight)
                                     PronunciationButton(word: word.english)
                                 }.padding(.top, 8)
                                 BilingualText(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary)
-                                Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
-                                    .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
+                                Text(word.arabic).font(.title2).environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .trailing).environment(\.layoutDirection, .leftToRight)
+                                    .environment(\.locale, Locale(identifier: "ar"))
                                     .padding(.vertical, 12)
                                 Divider()
                                 BilingualText("IN A SENTENCE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                                Text(word.example).font(.body).lineSpacing(6)
+                                Text(word.example).font(.body).lineSpacing(6).frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .leftToRight)
                             }
                             .padding(26).frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
@@ -113,7 +115,7 @@ struct VocabularyHomeView: View {
                     HStack(spacing: 16) {
                         AppearanceButton()
                         Button { adding = true } label: { Image(systemName: "plus.circle.fill").font(.title2) }
-                            .accessibilityLabel(ArabicCopy.accessible("Add a word"))
+                            .accessibilityLabel(language.text("Add a word"))
                     }
                 }
             }
@@ -123,6 +125,7 @@ struct VocabularyHomeView: View {
 }
 
 struct VocabularyWordsView: View {
+    @Environment(\.interfaceLanguage) private var language
     @EnvironmentObject private var store: WordStore
     @State private var query = ""
     @State private var adding = false
@@ -145,9 +148,9 @@ struct VocabularyWordsView: View {
                         HStack(spacing: 12) {
                             Button { editing = word } label: {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(word.english).font(.system(.title2, design: .serif)).foregroundStyle(.primary)
+                                    Text(word.english).environment(\.layoutDirection, .leftToRight).font(.system(.title2, design: .serif)).foregroundStyle(.primary)
                                     Text(word.arabic).foregroundStyle(.secondary).environment(\.layoutDirection, .rightToLeft)
-                                    Text(word.example).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                                    Text(word.example).font(.footnote).foregroundStyle(.secondary).lineLimit(2).environment(\.layoutDirection, .leftToRight)
                                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                             }.buttonStyle(.plain)
                             PronunciationButton(word: word.english)
@@ -159,11 +162,11 @@ struct VocabularyWordsView: View {
                     }
                 }
             }
-            .searchable(text: $query, prompt: "Find a word · ابحث عن كلمة")
-            .navigationTitle("My words · كلماتي").navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, prompt: Text(language.text("Find a word")))
+            .navigationTitle(language.text("My words")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { adding = true } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel(ArabicCopy.accessible("Add a word"))
+                    Button { adding = true } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel(language.text("Add a word"))
                 }
             }
             .sheet(isPresented: $adding) { WordEditor() }
@@ -173,14 +176,16 @@ struct VocabularyWordsView: View {
 }
 
 struct AppearanceButton: View {
+    @Environment(\.interfaceLanguage) private var language
     @AppStorage("vocalima.darkAppearance") private var dark = false
     var body: some View {
         Button { dark.toggle() } label: { Image(systemName: dark ? "sun.max" : "moon") }
-            .accessibilityLabel(ArabicCopy.accessible(dark ? "Switch to light appearance" : "Switch to dark appearance"))
+            .accessibilityLabel(language.text(dark ? "Switch to light appearance" : "Switch to dark appearance"))
     }
 }
 
 struct WidgetSettingsView: View {
+    @Environment(\.interfaceLanguage) private var language
     @EnvironmentObject private var store: WordStore
     private let colours: [(String, String)] = [
         ("Purple", "#6250c9"), ("Blue", "#2657aa"), ("Teal", "#167367"),
@@ -206,6 +211,7 @@ struct WidgetSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                BilingualSection("Language") { LanguageSelector() }
                 BilingualSection("Quiz") {
                     Stepper(value: Binding(
                         get: { store.learning.quizCount }, set: { store.setQuizCount($0) }
@@ -214,9 +220,9 @@ struct WidgetSettingsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section {
-                    Picker("Widget size", selection: size) {
+                    Picker(language.text("Widget size"), selection: size) {
                         ForEach(WidgetSettings.Size.allCases, id: \.self) { value in
-                            Text(value.title + " · " + (ArabicCopy.translation(value.title) ?? "")).tag(value)
+                            Text(language.text(value.title)).tag(value)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -240,7 +246,7 @@ struct WidgetSettingsView: View {
                                 .frame(width: 34, height: 34)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(ArabicCopy.accessible(name))
+                            .accessibilityLabel(language.text(name))
                             .accessibilityAddTraits(store.widgetSettings.backgroundHex.lowercased() == hex ? .isSelected : [])
                         }
                     }
@@ -261,7 +267,7 @@ struct WidgetSettingsView: View {
                         .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle(language.text("Settings"))
             .toolbar { ToolbarItem(placement: .principal) { VocalimaBrandTitle() } }
         }
     }
@@ -312,7 +318,7 @@ struct VocabularyQuizView: View {
             }
             .id(store.learning.session?.wordID)
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Quiz").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(store.widgetSettings.language.text("Quiz")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { VocalimaBrandTitle() } }
             .sheet(isPresented: $adding) { WordEditor() }
             .onChange(of: store.learning.session?.wordID) { _, _ in pronunciation.stop() }
@@ -352,7 +358,7 @@ struct QuizQuestionCard: View {
             Label { BilingualText("Your word") } icon: { Image(systemName: "questionmark.circle") }.font(.caption.weight(.semibold))
                 .foregroundStyle(store.widgetSettings.appAccentColor)
             HStack(alignment: .top, spacing: 12) {
-                Text(word.english).font(.system(size: 48, design: .serif))
+                Text(word.english).environment(\.layoutDirection, .leftToRight).font(.system(size: 48, design: .serif))
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                 PronunciationButton(word: word.english)
             }
@@ -360,15 +366,15 @@ struct QuizQuestionCard: View {
             Divider()
             if session.hintShown {
                 BilingualText("IN A SENTENCE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                BilingualText(word.example.isEmpty ? "No sentence saved for this word." : word.example).lineSpacing(6)
+                BilingualText(word.example.isEmpty ? "No sentence saved for this word." : word.example).lineSpacing(6).environment(\.interfaceLanguage, word.example.isEmpty ? store.widgetSettings.language : .english)
             } else {
                 BilingualButton("Show hint", systemImage: "lightbulb") { store.showQuizHint() }
                     .buttonStyle(.bordered).controlSize(.large)
             }
             if session.answerShown {
                 BilingualText("ARABIC MEANING").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
-                    .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
+                Text(word.arabic).font(.title2).environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .trailing).environment(\.layoutDirection, .leftToRight)
+                    .environment(\.locale, Locale(identifier: "ar"))
                 Divider()
                 BilingualText("How well did you remember?").font(.headline)
                 HStack(spacing: 8) {
@@ -467,6 +473,7 @@ struct QuizConfetti: View {
 
 
 struct PronunciationButton: View {
+    @Environment(\.interfaceLanguage) private var language
     @EnvironmentObject private var pronunciation: PronunciationPlayer
     @EnvironmentObject private var store: WordStore
     let word: String
@@ -482,13 +489,14 @@ struct PronunciationButton: View {
                 .background(store.widgetSettings.appAccentColor.opacity(0.1), in: Circle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(ArabicCopy.accessible("Pronounce \(word)"))
-        .accessibilityHint(ArabicCopy.accessible("Hear the word spoken in English"))
+        .accessibilityLabel(language.text("Pronounce \(word)"))
+        .accessibilityHint(language.text("Hear the word spoken in English"))
     }
 }
 
 
 struct StreakHeading: View {
+    @Environment(\.interfaceLanguage) private var language
     let count: Int
 
     var body: some View {
@@ -501,7 +509,7 @@ struct StreakHeading: View {
         }
         .font(.title.weight(.semibold))
         .accessibilityElement(children: .combine)
-        .accessibilityHint(ArabicCopy.accessible("Complete a quiz each day to keep your streak"))
+        .accessibilityHint(language.text("Complete a quiz each day to keep your streak"))
     }
 }
 
@@ -604,7 +612,7 @@ struct OrchardView: View {
                 }.padding(22)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Your orchard · بستانك").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(store.widgetSettings.language.text("Your orchard")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { BilingualButton("Done") { dismiss() } } }
         }.tint(store.widgetSettings.appAccentColor)
     }
@@ -685,5 +693,33 @@ struct PomegranateTree: View {
                 }
             }
         }
+    }
+}
+
+
+struct LanguageSelector: View {
+    @EnvironmentObject private var store: WordStore
+    @Environment(\.interfaceLanguage) private var language
+    private var selection: InterfaceLanguage { store.widgetSettings.language }
+    private func select(_ value: InterfaceLanguage) {
+        guard value != selection else { return }
+        var settings = store.widgetSettings
+        settings.language = value
+        store.updateWidgetSettings(settings)
+    }
+    var body: some View {
+        HStack(spacing: 18) {
+            Button { select(.english) } label: {
+                Text("English").fontWeight(selection == .english ? .semibold : .regular)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }.accessibilityAddTraits(selection == .english ? .isSelected : [])
+            Toggle(language.text("Interface language"), isOn: Binding(
+                get: { selection == .arabic }, set: { select($0 ? .arabic : .english) }
+            )).labelsHidden().fixedSize().tint(store.widgetSettings.appAccentColor)
+            Button { select(.arabic) } label: {
+                Text("العربية").fontWeight(selection == .arabic ? .semibold : .regular)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }.accessibilityAddTraits(selection == .arabic ? .isSelected : [])
+        }.buttonStyle(.plain).environment(\.layoutDirection, .leftToRight)
     }
 }

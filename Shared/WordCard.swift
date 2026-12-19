@@ -17,8 +17,7 @@ struct WordCard: View {
             HStack {
                 Image(systemName: "sun.max")
                 Group {
-                    if compact { Text("Today’s word · كلمة اليوم").font(.system(size: 10, weight: .semibold)) }
-                    else { BilingualText("Today’s word").font(.caption.weight(.semibold)) }
+                    BilingualText("Today’s word").font(.caption.weight(.semibold))
                 }
                 Spacer(minLength: 0)
             }
@@ -28,6 +27,7 @@ struct WordCard: View {
                 Text(word.english)
                     .font(.system(compact ? .title2 : .largeTitle, design: .serif, weight: .semibold))
                     .minimumScaleFactor(0.65).lineLimit(1)
+                    .environment(\.layoutDirection, .leftToRight)
                 if !compact && !word.partOfSpeech.isEmpty {
                     BilingualText(word.partOfSpeech).font(.caption).foregroundStyle(ink.opacity(0.65))
                 }
@@ -37,6 +37,7 @@ struct WordCard: View {
                 .font(compact ? .body : .title3)
                 .environment(\.layoutDirection, .rightToLeft)
                 .frame(maxWidth: .infinity, alignment: .trailing)
+                .environment(\.layoutDirection, .leftToRight)
                 .lineLimit(compact ? 2 : nil)
                 .environment(\.locale, Locale(identifier: "ar"))
 
@@ -47,6 +48,8 @@ struct WordCard: View {
                 .foregroundStyle(ink.opacity(0.85))
                 .lineLimit(compact ? 2 : nil)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .environment(\.layoutDirection, .leftToRight)
         }
         .foregroundStyle(ink)
     }
@@ -110,26 +113,34 @@ struct WidgetContent: View {
             }
         }
         .foregroundStyle(settings.textColor)
+        .environment(\.interfaceLanguage, settings.language)
+        .environment(\.layoutDirection, settings.language.isArabic ? .rightToLeft : .leftToRight)
+        .environment(\.locale, Locale(identifier: settings.language.rawValue))
     }
 }
 
 
+private struct InterfaceLanguageKey: EnvironmentKey {
+    static let defaultValue: InterfaceLanguage = .english
+}
+extension EnvironmentValues {
+    var interfaceLanguage: InterfaceLanguage {
+        get { self[InterfaceLanguageKey.self] }
+        set { self[InterfaceLanguageKey.self] = newValue }
+    }
+}
+// Interface labels display only the selected language.
 struct BilingualText: View {
+    @Environment(\.interfaceLanguage) private var language
     let english: String
     var alignment: HorizontalAlignment = .leading
     init(_ english: String, alignment: HorizontalAlignment = .leading) {
         self.english = english; self.alignment = alignment
     }
     var body: some View {
-        VStack(alignment: alignment, spacing: 2) {
-            Text(english)
-            if let arabic = ArabicCopy.translation(english) {
-                Text(arabic).font(.caption).tracking(0)
-                    .environment(\.layoutDirection, .rightToLeft)
-                    .environment(\.locale, Locale(identifier: "ar"))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }.accessibilityElement(children: .combine)
+        Text(language.text(english))
+            .multilineTextAlignment(alignment == .center ? .center : (language.isArabic ? .trailing : .leading))
+            .environment(\.layoutDirection, language.isArabic ? .rightToLeft : .leftToRight)
     }
 }
 

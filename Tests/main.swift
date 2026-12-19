@@ -245,3 +245,18 @@ check(ArabicCopy.translation("Streak: 2 days") == "المواظبة: يومان"
 check(ArabicCopy.translation("resilient") == nil && ArabicCopy.translation("She stayed resilient during a difficult year.") == nil, "Vocabulary is not UI copy")
 check(ArabicCopy.accessible("Pronounce serene").contains("استمع إلى نطق serene"), "Pronunciation accessibility is bilingual")
 print("Passed bilingual headings, navigation, controls, review counters, tree labels, results and vocabulary separation checks.")
+
+let oldLanguageSettings = try JSONDecoder().decode(WidgetSettings.self, from: Data(#"{"preferredSize":"large","backgroundHex":"#167367"}"#.utf8))
+check(oldLanguageSettings.language == .english && oldLanguageSettings.preferredSize == .large && oldLanguageSettings.backgroundHex == "#167367", "Old settings gain English without losing colour or size")
+var arabicLanguageSettings = oldLanguageSettings
+arabicLanguageSettings.language = .arabic
+let restoredLanguageSettings = try JSONDecoder().decode(WidgetSettings.self, from: JSONEncoder().encode(arabicLanguageSettings))
+check(restoredLanguageSettings == arabicLanguageSettings, "Language persists with widget settings")
+let unknownLanguageSettings = try JSONDecoder().decode(WidgetSettings.self, from: Data(#"{"preferredSize":"large","backgroundHex":"#167367","language":"unknown"}"#.utf8))
+check(unknownLanguageSettings.language == .english && unknownLanguageSettings.preferredSize == .large, "Unknown language preserves settings")
+check(InterfaceLanguage.english.text("Your progress") == "Your progress", "English only labels")
+check(InterfaceLanguage.arabic.text("Your progress") == "تقدّمك", "Arabic only labels")
+check(InterfaceLanguage.arabic.isArabic && !InterfaceLanguage.english.isArabic, "Language controls direction")
+check(InterfaceLanguage.arabic.text("resilient") == "resilient", "Vocabulary remains unchanged")
+check(InterfaceLanguage.arabic.text("34 / 100 reviews for this tree · Next growth in 26") == "34 / 100 مراجعة لهذه الشجرة · النمو التالي بعد 26 مراجعة", "Review counters translate")
+print("Passed language migration, persistence, single-language labels and direction checks.")

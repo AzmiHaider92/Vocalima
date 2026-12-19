@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct WordEditor: View {
+    @Environment(\.interfaceLanguage) private var language
     @EnvironmentObject private var store: WordStore
     @Environment(\.dismiss) private var dismiss
     private let existing: Word?
@@ -24,8 +25,8 @@ struct WordEditor: View {
         NavigationStack {
             Form {
                 BilingualSection("English word") {
-                    TextField("e.g. resilient · مثل: resilient", text: $word.english)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField(language.text("e.g. resilient"), text: $word.english)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().environment(\.layoutDirection, .leftToRight)
                         .disabled(busy || existing != nil)
                         .submitLabel(.search).onSubmit { lookup() }
                     Button(action: lookup) {
@@ -45,17 +46,17 @@ struct WordEditor: View {
 
                 BilingualSection("Arabic meaning") {
                     TextField("المعنى بالعربية", text: $word.arabic, axis: .vertical)
-                        .lineLimit(2...5).multilineTextAlignment(.trailing)
+                        .lineLimit(2...5).multilineTextAlignment(.leading)
                         .environment(\.layoutDirection, .rightToLeft).disabled(busy)
                 }
 
                 BilingualSection("A simple example") {
-                    TextField("An English sentence · جملة إنجليزية", text: $word.example, axis: .vertical)
-                        .lineLimit(2...5).disabled(busy)
+                    TextField(language.text("An English sentence"), text: $word.example, axis: .vertical)
+                        .lineLimit(2...5).disabled(busy).environment(\.layoutDirection, .leftToRight)
                 }
 
                 if let message {
-                    Section { BilingualText(message).font(.callout).foregroundStyle(.secondary) }
+                    Section { Text(language.errorText(message)).font(.callout).foregroundStyle(.secondary) }
                 }
 
                 Section {
@@ -74,7 +75,7 @@ struct WordEditor: View {
                     Link(destination: URL(string: "https://mymemory.translated.net/")!) { BilingualText("Translation by MyMemory") }
                 }
             }
-            .navigationTitle(existing == nil ? "Add a word · إضافة كلمة" : "Edit word · تعديل الكلمة")
+            .navigationTitle(language.text(existing == nil ? "Add a word" : "Edit word"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -110,6 +110,8 @@ struct WidgetSettings: Codable, Equatable {
     }
     var preferredSize: Size = .medium
     var backgroundHex = "#6250c9"
+    var language: InterfaceLanguage = .english
+    enum CodingKeys: String, CodingKey { case preferredSize, backgroundHex, language }
 
     static func load() throws -> WidgetSettings {
         let url = try WordStorage.fileURL(named: "widget-settings.json")
@@ -480,6 +482,9 @@ struct TreeDesign: Equatable {
 // Compact bilingual interface copy. Vocabulary content is never translated here.
 enum ArabicCopy {
     static let labels: [String: String] = [
+        "Language": "اللغة",
+        "Interface language": "لغة التطبيق",
+        "An English sentence": "جملة إنجليزية",
         "Home": "الرئيسية",
         "My words": "كلماتي",
         "Quiz": "اختبار",
@@ -862,4 +867,24 @@ enum ArabicCopy {
         return nil
     }
     static func accessible(_ text: String) -> String { translation(text).map { text + ". " + $0 } ?? text }
+}
+
+
+enum InterfaceLanguage: String, Codable, CaseIterable {
+    case english = "en", arabic = "ar"
+    var isArabic: Bool { self == .arabic }
+    func text(_ english: String) -> String { isArabic ? (ArabicCopy.translation(english) ?? english) : english }
+    func errorText(_ message: String) -> String {
+        isArabic ? (ArabicCopy.translation(message) ?? "تعذّر إكمال العملية. تحقّق من الاتصال وحاول مجددًا.") : message
+    }
+}
+
+extension WidgetSettings {
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        preferredSize = try values.decodeIfPresent(Size.self, forKey: .preferredSize) ?? .medium
+        backgroundHex = try values.decodeIfPresent(String.self, forKey: .backgroundHex) ?? "#6250c9"
+        let code = try values.decodeIfPresent(String.self, forKey: .language) ?? "en"
+        language = InterfaceLanguage(rawValue: code) ?? .english
+    }
 }
