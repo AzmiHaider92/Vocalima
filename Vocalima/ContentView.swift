@@ -497,7 +497,7 @@ struct GardenProgressCard: View {
                 Button("View orchard") { showingOrchard = true }.font(.caption.weight(.semibold))
             }
             PomegranateTree(stage: progress.stage, treeNumber: progress.treeNumber).frame(height: 175).accessibilityHidden(true)
-            Text("Tree \(progress.treeNumber) · \(progress.title)").font(.subheadline.weight(.semibold))
+            Text("Tree \(progress.treeNumber) · \(progress.family.title) · \(progress.title)").font(.subheadline.weight(.semibold))
                 .foregroundStyle(store.widgetSettings.appAccentColor).frame(maxWidth: .infinity)
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -538,15 +538,32 @@ struct OrchardView: View {
                     Text("Your endless orchard").font(.largeTitle.bold())
                     Text("Trees grown: \(garden.completedTrees) · \(garden.totalReviews) lifetime reviews")
                         .foregroundStyle(.secondary)
-                    Text("Every tree stays yours. Each new tree asks for a little more practice and grows a richer design.")
+                    Text("Five trees per family, each with its own shape. Later families need more reviews. After Ancient Roots, a new, harder cycle begins. Your completed trees stay yours.")
                         .font(.subheadline).foregroundStyle(.secondary)
+                    DisclosureGroup("Family unlocks · Cycle \(garden.cycle)") {
+                        VStack(alignment: .leading, spacing: 12) {
+                            ForEach(TreeFamily.allCases, id: \.rawValue) { family in
+                                let first = (garden.cycle - 1) * 30 + family.firstTree
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(family.title).font(.subheadline.weight(.semibold))
+                                        Text("Trees \(first)–\(first + 4) · From \(GardenProgress.start(of: first) + (first == 1 ? 0 : 1)) lifetime reviews")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: garden.treeNumber >= first ? "checkmark.circle.fill" : "lock")
+                                        .foregroundStyle(store.widgetSettings.appAccentColor)
+                                }
+                            }
+                        }.padding(.top, 12)
+                    }.font(.subheadline)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
                         ForEach(treeNumbers, id: \.self) { number in
                             let complete = number <= garden.completedTrees
                             VStack(spacing: 10) {
                                 PomegranateTree(stage: complete ? 5 : garden.stage, treeNumber: number, animated: false)
                                     .frame(height: 130).accessibilityHidden(true)
-                                Text("Tree \(number)").font(.headline)
+                                Text("Tree \(number) · \(TreeFamily.family(for: number).title)").font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
                                 Text(complete ? "Complete · \(GardenProgress.goal(for: number)) reviews" : "\(garden.title) · \(garden.treeReviews)/\(garden.treeGoal)")
                                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                             }.padding(12).frame(maxWidth: .infinity)
@@ -576,118 +593,74 @@ struct PomegranateTree: View {
     let stage: Int
     var treeNumber = 1
     var animated = true
-
-    private var detail: Int { min(8, max(0, treeNumber - 1)) }
-    private var seed: Double { Double(max(0, treeNumber - 1)) }
-    private var allLeaves: [(Double, Double, Double)] {
-        var points = leaves
-        let additionalCount: Int = detail * 4
-        for index in 0..<additionalCount {
-            let phase: Double = Double(index) * 2.4 + seed * 0.73
-            let radius: Double = 55.0 + Double(detail) * 1.8
-            let x: Double = 130.0 + sin(phase) * radius
-            let y: Double = 48.0 + Double((index * 29) % 88)
-            let angle: Double = x < 130.0 ? -35.0 : 35.0
-            points.append((x, y, angle))
-        }
-        return points
-    }
-    private var allFruit: [(Double, Double)] {
-        var points = fruit
-        let additionalCount: Int = detail * 2
-        for index in 0..<additionalCount {
-            let phase: Double = Double(index) * 2.1 + seed
-            let x: Double = 130.0 + sin(phase) * 65.0
-            let offset: Int = (index * 31 + treeNumber * 7) % 90
-            let y: Double = 50.0 + Double(offset)
-            points.append((x, y))
-        }
-        return points
-    }
-
-    private let leaves: [(Double, Double, Double)] = [
-        (114,100,-40),(139,77,30),(91,81,-42),(161,98,30),(74,111,-45),
-        (181,122,35),(104,54,-35),(151,47,30),(54,84,-35),(197,87,38),
-        (77,49,-40),(175,52,38),(126,32,-20),(99,125,-35),(156,131,35),
-        (49,116,-30),(207,116,35),(61,62,-38),(191,62,40),(126,70,5)
-    ]
-    private let fruit: [(Double, Double)] = [(78,98),(176,100),(112,58),(147,123),(57,121),(196,73)]
+    private var design: TreeDesign { TreeDesign.make(number: treeNumber) }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion || !animated)) { timeline in
+        let artwork = design
+        TimelineView(.animation(minimumInterval: 1.0/24, paused: reduceMotion || !animated)) { timeline in
             Canvas { context, size in
-                let scale = min(size.width / 260, size.height / 190)
-                context.translateBy(x: (size.width - 260 * scale) / 2, y: (size.height - 190 * scale) / 2)
-                context.scaleBy(x: scale, y: scale)
-                let ground = Path(ellipseIn: CGRect(x: 83, y: 168, width: 94, height: 10))
-                context.fill(ground, with: .color(Color(red: 0.68, green: 0.84, blue: 0.75).opacity(0.3)))
-                var tree = context
-                tree.translateBy(x: 130, y: 170)
-                let wave = reduceMotion || !animated ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 1.4) * 0.018
-                tree.rotate(by: .radians(wave))
-                let growth = [0.4, 0.58, 0.83, 0.94, 1.0, 1.0][min(5, max(0, stage))]
-                tree.scaleBy(x: growth, y: growth)
-                tree.translateBy(x: -130, y: -170)
-                drawTree(in: tree, time: reduceMotion || !animated ? 0 : timeline.date.timeIntervalSinceReferenceDate)
+                let scale: CGFloat = min(size.width/300,size.height/230)
+                context.translateBy(x: (size.width-300*scale)/2,y: (size.height-230*scale)/2)
+                context.scaleBy(x: scale,y: scale)
+                context.fill(Path(ellipseIn: CGRect(x: 75,y: 206,width: 150,height: 12)),with: .color(Color(red: 0.68,green: 0.84,blue: 0.75).opacity(0.3)))
+                context.translateBy(x: 150,y: 210)
+                let time: Double = reduceMotion || !animated ? 0 : timeline.date.timeIntervalSinceReferenceDate
+                let sway: Double = time == 0 ? 0 : sin(time*1.2)*0.012
+                context.rotate(by: .radians(sway))
+                let growth: CGFloat = [0.3,0.48,0.7,0.88,1.0,1.0][min(5,max(0,stage))]
+                context.scaleBy(x: growth,y: growth)
+                context.translateBy(x: -150,y: -210)
+                draw(artwork, context: context, time: time)
             }
         }
     }
-
-    private func drawTree(in context: GraphicsContext, time: Double) {
-        let bark = Color(red: 0.47, green: 0.33, blue: 0.26)
-        let green = treeNumber == 1 ? Color(red: 0.25, green: 0.54, blue: 0.39) : Color(hue: 0.40 + sin(seed * 0.8) * 0.035, saturation: 0.52, brightness: 0.54)
-        var trunk = Path()
-        trunk.move(to: CGPoint(x: 130, y: 171)); trunk.addCurve(to: CGPoint(x: 128, y: 43), control1: CGPoint(x: 119, y: 131), control2: CGPoint(x: 139, y: 87))
-        context.stroke(trunk, with: .color(bark), style: StrokeStyle(lineWidth: 6 + CGFloat(detail) * 0.8, lineCap: .round))
-        let branches: [(CGPoint, CGPoint, CGPoint)] = [
-            (CGPoint(x:129,y:135),CGPoint(x:102,y:103),CGPoint(x:70,y:93)),
-            (CGPoint(x:130,y:120),CGPoint(x:161,y:85),CGPoint(x:191,y:79)),
-            (CGPoint(x:129,y:97),CGPoint(x:103,y:64),CGPoint(x:79,y:48)),
-            (CGPoint(x:130,y:82),CGPoint(x:152,y:53),CGPoint(x:174,y:46))
-        ]
-        for (index, branch) in branches.enumerated() where stage >= 1 || index < 2 {
-            var path = Path(); path.move(to: branch.0); path.addQuadCurve(to: branch.2, control: branch.1)
-            context.stroke(path, with: .color(bark), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+    private func path(_ c: TreeCurve) -> Path {
+        var p = Path(); p.move(to: CGPoint(x: c.a.x,y: c.a.y))
+        p.addCurve(to: CGPoint(x: c.d.x,y: c.d.y),control1: CGPoint(x: c.b.x,y: c.b.y),control2: CGPoint(x: c.c.x,y: c.c.y))
+        return p
+    }
+    private func draw(_ art: TreeDesign, context: GraphicsContext, time: Double) {
+        let bark = Color(red: 0.49,green: 0.30,blue: 0.20)
+        let mint = Color(red: 0.55,green: 0.74,blue: 0.52)
+        let green = Color(red: 0.28,green: 0.48,blue: 0.25)
+        if stage >= 2 {
+            for c in art.roots { context.stroke(path(c),with: .color(bark),style: StrokeStyle(lineWidth: c.width,lineCap: .round)) }
         }
-        if stage >= 1 && detail > 0 {
-            for index in 0..<(detail * 2) {
-                let side = index % 2 == 0 ? -1.0 : 1.0
-                let y = 65.0 + Double((index * 19) % 70)
-                let x = 130 + side * (42 + sin(seed + Double(index)) * 17)
-                var twig = Path(); twig.move(to: CGPoint(x: 130, y: y + 22))
-                twig.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: 130 + side * 20, y: y - 6))
-                context.stroke(twig, with: .color(bark.opacity(0.8)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-            }
+        for c in art.trunks {
+            context.stroke(path(c),with: .color(bark),style: StrokeStyle(lineWidth: c.width,lineCap: .round))
+            context.stroke(path(c),with: .color(Color.white.opacity(0.12)),style: StrokeStyle(lineWidth: c.width*0.3,lineCap: .round))
         }
-        let count = stage == 0 ? 4 + detail : stage == 1 ? 10 + detail * 2 : allLeaves.count
-        for (index, leaf) in allLeaves.prefix(count).enumerated() {
-            var c = context
-            c.translateBy(x: leaf.0, y: leaf.1)
-            c.rotate(by: .degrees(leaf.2 + sin(time * 1.8 + Double(index)) * 3))
-            var shape = Path(); shape.move(to: .zero)
-            shape.addQuadCurve(to: CGPoint(x: 0, y: -29), control: CGPoint(x: -15, y: -18))
-            shape.addQuadCurve(to: .zero, control: CGPoint(x: 15, y: -18))
-            c.fill(shape, with: .color(index % 3 == 0 ? Color(red: 0.56, green: 0.76, blue: 0.61) : green))
-            var vein = Path(); vein.move(to: CGPoint(x: 0, y: -3)); vein.addLine(to: CGPoint(x: 0, y: -24))
-            c.stroke(vein, with: .color(Color.white.opacity(0.25)), lineWidth: 1)
+        let branchCount = stage == 0 ? min(3,art.branches.count) : stage == 1 ? min(5,art.branches.count) : art.branches.count
+        for c in art.branches.prefix(branchCount) { context.stroke(path(c),with: .color(bark),style: StrokeStyle(lineWidth: c.width,lineCap: .round)) }
+        if stage >= 2, let h = art.hollow {
+            context.fill(Path(ellipseIn: CGRect(x: h.x-4,y: h.y-9,width: 8,height: 18)),with: .color(Color(red: 0.27,green: 0.15,blue: 0.1)))
+        }
+        let leafCount = stage == 0 ? min(10,art.leaves.count) : stage == 1 ? min(24,art.leaves.count) : art.leaves.count
+        for (index, leaf) in art.leaves.prefix(leafCount).enumerated() {
+            var c = context; c.translateBy(x: leaf.point.x,y: leaf.point.y)
+            let wave: Double = time == 0 ? 0 : sin(time*1.8+Double(index))*3
+            c.rotate(by: .degrees(leaf.angle+wave))
+            var p = Path();p.move(to: .zero)
+            p.addQuadCurve(to: CGPoint(x: 0,y: -leaf.size),control: CGPoint(x: -leaf.size*0.4,y: -leaf.size*0.65))
+            p.addQuadCurve(to: .zero,control: CGPoint(x: leaf.size*0.4,y: -leaf.size*0.65))
+            c.fill(p,with: .color(leaf.tone == 0 ? mint : green))
         }
         if stage >= 3 {
-            for (index, point) in allFruit.enumerated() where stage == 3 || index >= (stage == 4 ? 2 + detail : allFruit.count) {
-                var c = context; c.translateBy(x: point.0, y: point.1)
-                for petal in 0..<5 {
-                    var flower = c; flower.rotate(by: .degrees(Double(petal) * 72))
-                    flower.fill(Path(ellipseIn: CGRect(x: -3, y: -9, width: 6, height: 10)), with: .color(Color(red: 0.96, green: 0.57, blue: 0.48)))
+            for (index, point) in art.fruit.enumerated() {
+                var c = context;c.translateBy(x: point.x,y: point.y)
+                let isFruit = stage >= 4 && (stage == 5 || index % 2 == 0)
+                if isFruit {
+                    c.fill(Path(ellipseIn: CGRect(x: -8,y: 0,width: 16,height: 18)),with: .color(Color(red: 0.94,green: 0.26,blue: 0.24)))
+                    var crown = Path();crown.move(to: CGPoint(x: -5,y: 2));crown.addLine(to: CGPoint(x: -6,y: -4));crown.addLine(to: CGPoint(x: -1,y: -2));crown.addLine(to: CGPoint(x: 1,y: -6));crown.addLine(to: CGPoint(x: 4,y: -2));crown.addLine(to: CGPoint(x: 6,y: -4));crown.addLine(to: CGPoint(x: 5,y: 2));crown.closeSubpath()
+                    c.fill(crown,with: .color(Color(red: 0.94,green: 0.26,blue: 0.24)))
+                    c.fill(Path(ellipseIn: CGRect(x: -4,y: 3,width: 3,height: 6)),with: .color(Color.white.opacity(0.35)))
+                } else {
+                    for petal in 0..<5 {
+                        var f = c;f.rotate(by: .degrees(Double(petal)*72))
+                        f.fill(Path(ellipseIn: CGRect(x: -3,y: -8,width: 6,height: 9)),with: .color(Color(red: 0.98,green: 0.68,blue: 0.53)))
+                    }
+                    c.fill(Path(ellipseIn: CGRect(x: -2,y: -2,width: 4,height: 4)),with: .color(.yellow))
                 }
-                c.fill(Path(ellipseIn: CGRect(x: -2, y: -2, width: 4, height: 4)), with: .color(Color(red: 1, green: 0.84, blue: 0.5)))
-            }
-        }
-        if stage >= 4 {
-            for point in allFruit.prefix(stage == 4 ? 2 + detail : allFruit.count) {
-                var c = context; c.translateBy(x: point.0, y: point.1)
-                c.fill(Path(ellipseIn: CGRect(x: -10, y: -2, width: 20, height: 22)), with: .color(Color(red: 0.94, green: 0.24, blue: 0.25)))
-                var crown = Path(); crown.move(to: CGPoint(x: -5, y: 0)); crown.addLine(to: CGPoint(x: -6, y: -7)); crown.addLine(to: CGPoint(x: -1, y: -4)); crown.addLine(to: CGPoint(x: 1, y: -9)); crown.addLine(to: CGPoint(x: 4, y: -4)); crown.addLine(to: CGPoint(x: 7, y: -7)); crown.addLine(to: CGPoint(x: 5, y: 0)); crown.closeSubpath()
-                c.fill(crown, with: .color(Color(red: 0.94, green: 0.24, blue: 0.25)))
-                c.fill(Path(ellipseIn: CGRect(x: -5, y: 3, width: 4, height: 7)), with: .color(Color.white.opacity(0.35)))
             }
         }
     }

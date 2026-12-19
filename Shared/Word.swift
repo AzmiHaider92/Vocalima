@@ -244,6 +244,8 @@ struct GardenProgress: Codable, Equatable {
         let completed = completedTrees
         return completed > 0 && Self.end(of: completed) == totalReviews ? completed : completed + 1
     }
+    var family: TreeFamily { TreeFamily.family(for: treeNumber) }
+    var cycle: Int { (treeNumber - 1) / 30 + 1 }
     var treeGoal: Int { Self.goal(for: treeNumber) }
     var treeReviews: Int { max(0, totalReviews - Self.start(of: treeNumber)) }
     var isTreeComplete: Bool { treeReviews >= treeGoal }
@@ -322,5 +324,155 @@ struct LearningState: Codable, Equatable {
     func save() throws {
         try JSONEncoder().encode(self).write(to: WordStorage.fileURL(named: "learning-state.json"),
                                             options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+}
+
+enum TreeFamily: Int, CaseIterable {
+    case upright, weeping, twisted, wideCanopy, twinTrunks, ancient
+    var title: String { ["Upright", "Weeping", "Twisted", "Wide Canopy", "Twin Trunks", "Ancient Roots"][rawValue] }
+    var firstTree: Int { rawValue * 5 + 1 }
+    static func family(for tree: Int) -> TreeFamily { allCases[((max(1, tree) - 1) / 5) % allCases.count] }
+}
+
+struct TreePoint: Equatable {
+    var x: Double
+    var y: Double
+    init(_ x: Double, _ y: Double) { self.x = x; self.y = y }
+}
+
+struct TreeCurve: Equatable {
+    var a: TreePoint
+    var b: TreePoint
+    var c: TreePoint
+    var d: TreePoint
+    var width: Double
+    func point(_ t: Double) -> TreePoint {
+        let u = 1 - t
+        let w0 = u * u * u
+        let w1 = 3 * u * u * t
+        let w2 = 3 * u * t * t
+        let w3 = t * t * t
+        let x = w0 * a.x + w1 * b.x + w2 * c.x + w3 * d.x
+        let y = w0 * a.y + w1 * b.y + w2 * c.y + w3 * d.y
+        return TreePoint(x, y)
+    }
+}
+
+struct TreeLeaf: Equatable {
+    var point: TreePoint
+    var angle: Double
+    var size: Double
+    var tone: Int
+}
+
+struct TreeDesign: Equatable {
+    var family: TreeFamily
+    var trunks: [TreeCurve]
+    var branches: [TreeCurve]
+    var roots: [TreeCurve]
+    var leaves: [TreeLeaf]
+    var fruit: [TreePoint]
+    var hollow: TreePoint?
+
+    static func make(number: Int) -> TreeDesign {
+        let n = max(1, number)
+        let family = TreeFamily.family(for: n)
+        let variant = (n - 1) % 5
+        let seed = Double(n)
+        var trunks: [TreeCurve] = []
+        var branches: [TreeCurve] = []
+        var roots: [TreeCurve] = []
+        func curve(_ ax: Double, _ ay: Double, _ bx: Double, _ by: Double,
+                   _ cx: Double, _ cy: Double, _ dx: Double, _ dy: Double, _ width: Double) -> TreeCurve {
+            TreeCurve(a: TreePoint(ax, ay), b: TreePoint(bx, by), c: TreePoint(cx, cy), d: TreePoint(dx, dy), width: width)
+        }
+        func branch(_ trunk: Int, _ t: Double, _ x: Double, _ y: Double) -> TreeCurve {
+            let start = trunks[trunk].point(t)
+            let index = Double(branches.count)
+            let x = x + sin(seed * 2.17 + index * 1.7) * 7
+            let y = y + cos(seed * 1.31 + index * 2.3) * 6
+            let side = x < start.x ? -1.0 : 1.0
+            let b = TreePoint(start.x + side * 20, start.y - 18)
+            let c = TreePoint(x - side * 20, y + 12)
+            return TreeCurve(a: start, b: b, c: c, d: TreePoint(x,y), width: 3)
+        }
+        switch family {
+        case .upright:
+            let lean = variant % 2 == 0 ? 0.0 : 22.0
+            trunks = [curve(150,210,140,150,156 + lean,96,150 + lean,28,9)]
+            let tips: [(Double,Double,Double)] = [(0.3,88,145),(0.42,208,125),(0.53,80,95),(0.66,215,78),(0.77,105,49),(0.9,190,32)]
+            for tip in tips { branches.append(branch(0,tip.0,tip.1 + lean * tip.0,tip.2)) }
+        case .weeping:
+            let lean = variant % 2 == 0 ? 0.0 : 27.0
+            trunks = [curve(150,210,130,153,142 + lean,72,160 + lean,36,12)]
+            for index in 0..<8 {
+                let left = index < 4
+                let reach = 48.0 + Double(index % 4) * 20
+                let start = trunks[0].point(0.76 + Double(index % 3) * 0.08)
+                let sign = left ? -1.0 : 1.0
+                let x = 155 + lean + sign * reach
+                let endY = 136.0 + Double((index * 17) % 48)
+                let c = curve(start.x,start.y,start.x + sign * reach * 0.6,8,x,44,x,endY,2.4)
+                branches.append(c)
+            }
+        case .twisted:
+            let shift = variant % 2 == 0 ? 0.0 : 20.0
+            trunks = [curve(150,210,80,169,213,159,125,115,17),curve(125,115,62,90,203 + shift,85,166 + shift,31,13)]
+            let tips: [(Int,Double,Double,Double)] = [(0,0.85,48,104),(1,0.3,58,63),(1,0.53,95,22),(1,0.65,229,62),(1,0.8,249,96),(1,0.9,209,25)]
+            for tip in tips { branches.append(branch(tip.0,tip.1,tip.2,tip.3)) }
+        case .wideCanopy:
+            trunks = [curve(150,210,139,171,160,159,150,124,18)]
+            let tips: [(Double,Double,Double)] = [(0.6,24,121),(0.73,52,85),(0.85,102,62),(1,145,51),(0.9,200,61),(0.76,251,88),(0.55,278,119)]
+            for tip in tips { branches.append(branch(0,tip.0,tip.1,tip.2)) }
+        case .twinTrunks:
+            if variant % 2 == 0 {
+                trunks = [curve(150,210,139,159,102,123,79,70,13),curve(150,210,165,159,198,123,223,70,13)]
+            } else {
+                trunks = [curve(150,210,80,151,211,104,122,45,13),curve(150,210,219,151,89,104,183,45,13)]
+            }
+            let tips: [(Int,Double,Double,Double)] = [(0,0.48,37,124),(0,0.72,36,64),(0,0.87,82,26),(0,0.96,124,50),(1,0.48,263,124),(1,0.72,264,64),(1,0.87,220,26),(1,0.96,175,50)]
+            for tip in tips { branches.append(branch(tip.0,tip.1,tip.2,tip.3)) }
+        case .ancient:
+            trunks = [curve(150,205,101,167,178,143,135,108,30),curve(135,108,100,73,178,70,153,31,24)]
+            let tips: [(Int,Double,Double,Double)] = [(0,0.5,29,126),(0,0.85,38,89),(1,0.25,46,44),(1,0.5,101,22),(1,0.62,216,35),(1,0.4,270,82),(0,0.92,271,125)]
+            for tip in tips { var limb = branch(tip.0,tip.1,tip.2,tip.3); limb.width = 6; branches.append(limb) }
+            for index in 0..<8 {
+                let x = 38.0 + Double(index) * 32
+                let y = 209.0 + Double(index % 3) * 4
+                roots.append(curve(150,198,150 + (x-150) * 0.35,207,x + 12,201,x,y,5))
+            }
+        }
+        // Apply a whole-tree transform so joins remain connected while each
+        // tree has a stable lean, spread and height within its family.
+        let spread = 0.94 + sin(seed * 1.37) * 0.045
+        let lean = sin(seed * 0.91) * 0.045
+        let height = 0.96 + cos(seed * 1.1) * 0.035
+        func transform(_ p: TreePoint) -> TreePoint {
+            TreePoint(150 + (p.x - 150) * spread + (210 - p.y) * lean, 210 - (210 - p.y) * height)
+        }
+        func transformed(_ c: TreeCurve) -> TreeCurve {
+            TreeCurve(a: transform(c.a), b: transform(c.b), c: transform(c.c), d: transform(c.d), width: c.width)
+        }
+        trunks = trunks.map(transformed); branches = branches.map(transformed); roots = roots.map(transformed)
+        var leaves: [TreeLeaf] = []
+        var fruit: [TreePoint] = []
+        for (index, limb) in branches.enumerated() {
+            let samples: [Double] = family == .weeping ? [0.42,0.6,0.78,0.94] : [0.46,0.7,0.93]
+            for t in samples {
+                let point = limb.point(t)
+                let next = limb.point(min(1,t+0.02))
+                let direction = atan2(next.y-point.y,next.x-point.x) * 180 / .pi + 90
+                for side in [-1.0,1.0] {
+                    let angle = direction + side * (family == .weeping ? 25 : 45)
+                    let size = (family == .weeping ? 17.0 : 21.0) + sin(seed + Double(index)) * 2
+                    leaves.append(TreeLeaf(point: point, angle: angle, size: size, tone: (index + (side > 0 ? 1 : 0)) % 3))
+                }
+            }
+            let bud = limb.point(0.78)
+            let point = TreePoint(bud.x,bud.y+7)
+            if !fruit.contains(where: { hypot($0.x-point.x,$0.y-point.y) < 20 }) { fruit.append(point) }
+        }
+        let hollow = family == .ancient ? trunks.first?.point(0.37) : nil
+        return TreeDesign(family: family, trunks: trunks, branches: branches, roots: roots, leaves: leaves, fruit: fruit, hollow: hollow)
     }
 }

@@ -206,3 +206,29 @@ check(hugeOrchard.completedTrees > 1000 && hugeOrchard.treeGoal > 100 && hugeOrc
 let olderGarden = try JSONDecoder().decode(GardenProgress.self, from: Data("{\"totalReviews\":251}".utf8))
 check(olderGarden.treeNumber == 3 && olderGarden.completedTrees == 2, "Existing lifetime totals automatically populate the orchard")
 print("Passed endless orchard goals, scaled stages, exact completion boundaries, large totals and legacy migration checks.")
+
+let orderedFamilies: [TreeFamily] = [.upright, .weeping, .twisted, .wideCanopy, .twinTrunks, .ancient]
+check(TreeFamily.allCases == orderedFamilies, "Families follow requested difficulty order")
+for (index, family) in orderedFamilies.enumerated() {
+    let first = index * 5 + 1
+    for tree in first...(first + 4) { check(TreeFamily.family(for: tree) == family, "Five trees per family") }
+    check(TreeFamily.family(for: first + 30) == family, "Families repeat in harder cycles")
+    let unlocked = GardenProgress(totalReviews: GardenProgress.start(of: first) + (first == 1 ? 0 : 1))
+    check(unlocked.treeNumber == first && unlocked.family == family, "Family unlock boundary")
+    if first > 1 {
+        check(GardenProgress(totalReviews: GardenProgress.start(of: first)).treeNumber == first - 1, "Completed previous tree remains visible until next review")
+        check(GardenProgress.goal(for: first) > GardenProgress.goal(for: first - 5), "Later families require more reviews")
+    }
+}
+for number in 1...90 {
+    let art = TreeDesign.make(number: number)
+    check(art == TreeDesign.make(number: number), "Tree design is stable across launches")
+    check(art != TreeDesign.make(number: number + 30), "New cycles bring new designs")
+    let points = (art.trunks + art.branches + art.roots).flatMap { [$0.a,$0.b,$0.c,$0.d] }
+    check(points.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.x > 0 && $0.x < 300 && $0.y >= 0 && $0.y < 230 }, "All tree geometry fits canvas")
+    check(art.family == .ancient ? !art.roots.isEmpty && art.hollow != nil : art.roots.isEmpty && art.hollow == nil, "Ancient trees have roots and hollow")
+}
+check(TreeDesign.make(number: 21).trunks.count == 2, "Twin trunks have two main trunks")
+check(GardenProgress.stages(for: 1) == [0,5,15,30,60,100], "First tree remains easy")
+check(GardenProgress(totalReviews: 25000).cycle == 2, "Progress continues beyond first thirty trees")
+print("Passed family order, unlock boundaries, endless cycles, stable distinct geometry and progress preservation checks.")
