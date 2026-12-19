@@ -31,6 +31,7 @@
 .label-ar{display:block;font-family:Tahoma,Arial,sans-serif;font-size:12px;font-weight:400;line-height:1.45;letter-spacing:0;text-transform:none;direction:rtl;unicode-bidi:isolate;color:inherit}
 .label-en{letter-spacing:inherit}.pagehead h1 .label-ar{font-size:15px;margin-top:2px}.pagehead .eyebrow .label-ar{font-size:12px}.nav .bilingual{align-items:center;gap:1px}.nav .label-ar{font-size:11px}.nav button{min-height:64px}.nav .label-en{font-size:11px}.streak-title .bilingual{white-space:nowrap}.streak-title .label-ar{font-size:13px}.garden-heading .bilingual{align-items:flex-start}.garden-heading button .bilingual{align-items:center}.garden-heading{align-items:center}.garden-current .label-ar{font-size:12px}.garden-stats .bilingual{gap:1px}.dayline{align-items:center}.daily .dayline .label-ar{font-size:12px}.eyebrow .label-ar{font-size:12px}.primary .bilingual,.secondary .bilingual,.rating .bilingual{align-items:center}.rating-buttons{align-items:stretch}.rating{min-height:94px}.rating strong .label-ar{font-size:13px}.field label .bilingual{gap:2px}.modalhead h2 .label-ar{font-size:14px}.settings-help .label-ar,.formnote .label-ar,.muted .label-ar{margin-top:3px}.orchard-tile .bilingual{align-items:center}.widget .label-ar{font-size:11px}.widget .dayline .bilingual{flex-direction:row;gap:7px;align-items:center}.widget .dayline{font-size:10px}.widget .part .bilingual{flex-direction:row;gap:5px}.part .bilingual{flex-direction:row;gap:6px;align-items:center}.result-breakdown .bilingual{align-items:center}.quiz-reveals .eyebrow{margin-bottom:8px}
 
+@media(max-width:650px){body{padding-bottom:calc(var(--bottom-navigation-height,100px) + 16px)}.footer{padding-bottom:24px}}
 </style>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -286,6 +287,12 @@ document.addEventListener('click',event=>{if(event.target.closest('[data-orchard
 document.addEventListener('input',event=>{if(event.target.id==='widget-colour'){widgetSettings.color=event.target.value;saveWidgetSettings();updateWidgetPreview()}});
 document.addEventListener('change',event=>{if(event.target.id==='quiz-count'){setQuizCount(event.target.value);render()}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeEditor()});let currentDay=dayKey();setInterval(()=>{if(currentDay!==dayKey()){currentDay=dayKey();render()}},30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPronunciation();if(!document.hidden){currentDay=dayKey();render()}});applyTheme();render();
+
+// Reserve the measured bar height, including Arabic labels and the iPhone safe area.
+const bottomNavigation=document.querySelector('.nav');
+function updateNavigationSpace(){document.documentElement.style.setProperty('--bottom-navigation-height',Math.ceil(bottomNavigation.getBoundingClientRect().height)+'px')}
+new ResizeObserver(updateNavigationSpace).observe(bottomNavigation);
+updateNavigationSpace();
 
 addArabicLabels();
 let arabicUpdatePending=false;
