@@ -131,3 +131,7 @@ The orchard uses five trees per family in this difficulty order: Upright (1–5)
 ### Bilingual interface
 
 English interface labels have compact Arabic translations beneath them throughout Home, My words, Quiz, Settings, the editor and orchard. Navigation uses two-line bilingual labels. The medium widget keeps its bilingual heading on one line to preserve space. Arabic text uses its own reading direction without reversing English vocabulary or example sentences. Interface copy and dynamic counters live in `ArabicCopy`; saved word and review data remain unchanged.
+
+### Interface language
+
+The switch at the top of Settings selects English or Arabic. English stays on the left of the control and العربية on the right. Only the selected language appears in interface labels, including navigation, quizzes, forms, progress and widget headings. Arabic uses right-to-left layout; vocabulary words and example sentences remain English, with the Arabic meaning preserved. The preference is saved in the shared widget settings, migrates older files to English without resetting colour, size, words or review progress, and requests a widget refresh.

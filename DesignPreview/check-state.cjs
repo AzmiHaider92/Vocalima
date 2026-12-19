@@ -7,7 +7,7 @@ function load(saved,settings,extra={},progress){
  const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));if(progress)storage.set('vocalima-learning-v1',JSON.stringify(progress));
  const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
  return vm.runInNewContext(bootstrap+`
-;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,arabicLabel,arabicLabels,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
+;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,arabicLabel,arabicLabels,selectedLanguage,interfaceText,languageSetting,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
 }
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
@@ -139,3 +139,11 @@ assert.equal(fresh.arabicLabel('5 / 100 reviews for this tree · Next growth in 
 assert.equal(fresh.arabicLabel('2 of 5 remembered'),'تذكّرت 2 من 5');
 assert.equal(fresh.arabicLabel('resilient'),null);assert.equal(fresh.arabicLabel(fresh.curated.resilient.example),null);
 console.log('PASS: Arabic headings, controls, dynamic progress/results, family labels and untouched vocabulary.');
+
+assert.equal(fresh.selectedLanguage(),'en');assert.equal(fresh.interfaceText('Your progress','en'),'Your progress');assert.equal(fresh.interfaceText('Your progress','ar'),'تقدّمك');
+const arLanguage=load(null,{size:'large',color:'#167367',language:'ar'});assert.equal(arLanguage.selectedLanguage(),'ar');assert.equal(arLanguage.widgetSettings.size,'large');assert.equal(arLanguage.widgetSettings.color,'#167367');
+const oldLanguage=load(null,{size:'large',color:'#167367'});assert.equal(oldLanguage.selectedLanguage(),'en');assert.equal(oldLanguage.widgetSettings.size,'large');
+assert.equal(load(null,{size:'medium',color:'#6250c9',language:'unknown'}).selectedLanguage(),'en');
+assert.match(arLanguage.languageSetting(),/aria-checked="true"/);assert.match(fresh.languageSetting(),/aria-checked="false"/);assert.match(fresh.languageSetting(),/dir="ltr"/);
+assert.equal(fresh.interfaceText(fresh.curated.resilient.example,'ar'),fresh.curated.resilient.example);
+console.log('PASS: English/Arabic language selection, legacy settings preservation, switch state and unchanged vocabulary.');

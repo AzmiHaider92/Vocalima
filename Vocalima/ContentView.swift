@@ -79,7 +79,7 @@ struct VocabularyHomeView: View {
                                     Text(word.english).environment(\.layoutDirection, .leftToRight).font(.system(size: 52, weight: .regular, design: .serif))
                                         .minimumScaleFactor(0.55).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .leftToRight)
                                     PronunciationButton(word: word.english)
-                                }.padding(.top, 8)
+                                }.padding(.top, 8).environment(\.layoutDirection, .leftToRight)
                                 BilingualText(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary)
                                 Text(word.arabic).font(.title2).environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .trailing).environment(\.layoutDirection, .leftToRight)
                                     .environment(\.locale, Locale(identifier: "ar"))
@@ -361,7 +361,7 @@ struct QuizQuestionCard: View {
                 Text(word.english).environment(\.layoutDirection, .leftToRight).font(.system(size: 48, design: .serif))
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                 PronunciationButton(word: word.english)
-            }
+            }.environment(\.layoutDirection, .leftToRight)
             if !word.partOfSpeech.isEmpty { BilingualText(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary) }
             Divider()
             if session.hintShown {

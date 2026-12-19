@@ -246,13 +246,13 @@ check(ArabicCopy.translation("resilient") == nil && ArabicCopy.translation("She 
 check(ArabicCopy.accessible("Pronounce serene").contains("استمع إلى نطق serene"), "Pronunciation accessibility is bilingual")
 print("Passed bilingual headings, navigation, controls, review counters, tree labels, results and vocabulary separation checks.")
 
-let oldLanguageSettings = try JSONDecoder().decode(WidgetSettings.self, from: Data(#"{"preferredSize":"large","backgroundHex":"#167367"}"#.utf8))
+let oldLanguageSettings = try JSONDecoder().decode(WidgetSettings.self, from: Data(##"{"preferredSize":"large","backgroundHex":"#167367"}"##.utf8))
 check(oldLanguageSettings.language == .english && oldLanguageSettings.preferredSize == .large && oldLanguageSettings.backgroundHex == "#167367", "Old settings gain English without losing colour or size")
 var arabicLanguageSettings = oldLanguageSettings
 arabicLanguageSettings.language = .arabic
 let restoredLanguageSettings = try JSONDecoder().decode(WidgetSettings.self, from: JSONEncoder().encode(arabicLanguageSettings))
 check(restoredLanguageSettings == arabicLanguageSettings, "Language persists with widget settings")
-let unknownLanguageSettings = try JSONDecoder().decode(WidgetSettings.self, from: Data(#"{"preferredSize":"large","backgroundHex":"#167367","language":"unknown"}"#.utf8))
+let unknownLanguageSettings = try JSONDecoder().decode(WidgetSettings.self, from: Data(##"{"preferredSize":"large","backgroundHex":"#167367","language":"unknown"}"##.utf8))
 check(unknownLanguageSettings.language == .english && unknownLanguageSettings.preferredSize == .large, "Unknown language preserves settings")
 check(InterfaceLanguage.english.text("Your progress") == "Your progress", "English only labels")
 check(InterfaceLanguage.arabic.text("Your progress") == "تقدّمك", "Arabic only labels")

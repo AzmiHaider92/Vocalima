@@ -31,7 +31,7 @@ struct WordCard: View {
                 if !compact && !word.partOfSpeech.isEmpty {
                     BilingualText(word.partOfSpeech).font(.caption).foregroundStyle(ink.opacity(0.65))
                 }
-            }
+            }.frame(maxWidth: .infinity, alignment: .leading).environment(\.layoutDirection, .leftToRight)
 
             Text(word.arabic)
                 .font(compact ? .body : .title3)
