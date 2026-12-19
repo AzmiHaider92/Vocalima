@@ -162,6 +162,7 @@ struct VocabularyWordsView: View {
                     }
                 }
             }
+            .id(language)
             .searchable(text: $query, prompt: Text(language.text("Find a word")))
             .navigationTitle(language.text("My words")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -210,68 +211,81 @@ struct WidgetSettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                BilingualSection("Language") { LanguageSelector() }
-                BilingualSection("Quiz") {
-                    Stepper(value: Binding(
-                        get: { store.learning.quizCount }, set: { store.setQuizCount($0) }
-                    ), in: 1...50) { BilingualText("Words per quiz: \(store.learning.quizCount)") }
-                    BilingualText("The maximum for your next quiz. Only due or new words appear, with no repeats. Fewer due words means a shorter quiz. You can choose extra practice when caught up.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                Section {
-                    Picker(language.text("Widget size"), selection: size) {
-                        ForEach(WidgetSettings.Size.allCases, id: \.self) { value in
-                            Text(language.text(value.title)).tag(value)
-                        }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    SettingsCard("Language") { LanguageSelector() }
+                    SettingsCard("Quiz") {
+                        Stepper(value: Binding(
+                            get: { store.learning.quizCount }, set: { store.setQuizCount($0) }
+                        ), in: 1...50) { BilingualText("Words per quiz: \(store.learning.quizCount)") }
+                        Divider()
+                        BilingualText("The maximum for your next quiz. Only due or new words appear, with no repeats. Fewer due words means a shorter quiz. You can choose extra practice when caught up.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    .pickerStyle(.segmented)
-                } header: { BilingualText("Widget size") } footer: {
-                    BilingualText("Choose the same size when adding or resizing Vocalima on your Home Screen. iOS controls the size of installed widgets.")
-                }
-                Section {
-                    HStack(spacing: 12) {
-                        ForEach(colours, id: \.0) { name, hex in
-                            Button {
-                                var settings = store.widgetSettings
-                                settings.backgroundHex = hex
-                                store.updateWidgetSettings(settings)
-                            } label: {
-                                ZStack {
-                                    Circle().fill(WidgetSettings(backgroundHex: hex).backgroundColor)
-                                    if store.widgetSettings.backgroundHex.lowercased() == hex {
-                                        Image(systemName: "checkmark").foregroundStyle(WidgetSettings(backgroundHex: hex).textColor)
-                                    }
-                                }
-                                .frame(width: 34, height: 34)
+                    SettingsCard("Widget size") {
+                        Picker(language.text("Widget size"), selection: size) {
+                            ForEach(WidgetSettings.Size.allCases, id: \.self) { value in
+                                Text(language.text(value.title)).tag(value)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(language.text(name))
-                            .accessibilityAddTraits(store.widgetSettings.backgroundHex.lowercased() == hex ? .isSelected : [])
-                        }
+                        }.pickerStyle(.segmented)
+                        BilingualText("Choose the same size when adding or resizing Vocalima on your Home Screen. iOS controls the size of installed widgets.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    ColorPicker(selection: background, supportsOpacity: false) { BilingualText("Custom style colour") }
-                } header: { BilingualText("Style colour") } footer: {
-                    BilingualText("Applies to the app’s accents and widget background. The pomegranate logo always keeps its original colours.")
-                }
-                Section {
+                    SettingsCard("Style colour") {
+                        HStack(spacing: 12) {
+                            ForEach(colours, id: \.0) { name, hex in
+                                Button {
+                                    var settings = store.widgetSettings
+                                    settings.backgroundHex = hex
+                                    store.updateWidgetSettings(settings)
+                                } label: {
+                                    ZStack {
+                                        Circle().fill(WidgetSettings(backgroundHex: hex).backgroundColor)
+                                        if store.widgetSettings.backgroundHex.lowercased() == hex {
+                                            Image(systemName: "checkmark").foregroundStyle(WidgetSettings(backgroundHex: hex).textColor)
+                                        }
+                                    }.frame(width: 34, height: 34)
+                                }.buttonStyle(.plain)
+                                    .accessibilityLabel(language.text(name))
+                                    .accessibilityAddTraits(store.widgetSettings.backgroundHex.lowercased() == hex ? .isSelected : [])
+                            }
+                        }
+                        ColorPicker(selection: background, supportsOpacity: false) { BilingualText("Custom style colour") }
+                        BilingualText("Applies to the app’s accents and widget background. The pomegranate logo always keeps its original colours.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     BilingualText("To add the widget, touch and hold your iPhone Home Screen, choose Edit → Add Widget, search for Vocalima, and choose Medium or Large.")
                         .font(.footnote).foregroundStyle(.secondary)
-                }
-                BilingualSection("Widget preview") {
-                    WidgetContent(word: store.collection.word(for: .now), settings: store.widgetSettings,
-                                  compact: store.widgetSettings.preferredSize == .medium)
-                        .padding(20)
-                        .frame(maxWidth: .infinity, minHeight: store.widgetSettings.preferredSize == .medium ? 165 : 320, alignment: .topLeading)
-                        .background(store.widgetSettings.backgroundColor, in: RoundedRectangle(cornerRadius: 22))
-                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                }
+                    SettingsCard("Widget preview") {
+                        WidgetContent(word: store.collection.word(for: .now), settings: store.widgetSettings,
+                                      compact: store.widgetSettings.preferredSize == .medium)
+                            .padding(20)
+                            .frame(maxWidth: .infinity, minHeight: store.widgetSettings.preferredSize == .medium ? 165 : 320, alignment: .topLeading)
+                            .background(store.widgetSettings.backgroundColor, in: RoundedRectangle(cornerRadius: 22))
+                    }
+                }.padding(22)
             }
-            .navigationTitle(language.text("Settings"))
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle(language.text("Settings")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { VocalimaBrandTitle() } }
         }
     }
 }
+
+struct SettingsCard<Content: View>: View {
+    let title: String
+    let content: Content
+    init(_ title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            BilingualText(title).font(.headline)
+            VStack(alignment: .leading, spacing: 16) { content }
+                .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 
 struct VocalimaBrandTitle: View {
     var body: some View {

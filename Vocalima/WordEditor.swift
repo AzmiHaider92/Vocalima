@@ -75,6 +75,7 @@ struct WordEditor: View {
                     Link(destination: URL(string: "https://mymemory.translated.net/")!) { BilingualText("Translation by MyMemory") }
                 }
             }
+            .id(language)
             .navigationTitle(language.text(existing == nil ? "Add a word" : "Edit word"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -53,3 +53,33 @@ jobs:
           path: build/xcodebuild.log
           if-no-files-found: ignore
           retention-days: 3
+
+  native-layout:
+    name: Check native language layout
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test English and Arabic switching in iOS Simulator
+        run: |
+          mkdir -p build
+          device_id=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(v["udid"] for group in d["devices"].values() for v in group if "iPhone" in v["name"]))')
+          xcodebuild test -project Vocalima.xcodeproj -scheme Vocalima -configuration Debug -destination "platform=iOS Simulator,id=$device_id" -derivedDataPath build/SimulatorData -resultBundlePath build/LanguageLayout.xcresult -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= 2>&1 | tee build/native-layout.log
+      - name: Export native screenshots
+        if: always()
+        run: |
+          mkdir -p build/native-screenshots
+          if [ -d build/LanguageLayout.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/LanguageLayout.xcresult --output-path build/native-screenshots
+          fi
+      - name: Save native UI evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Vocalima-native-layout
+          path: |
+            build/native-screenshots
+            build/native-layout.log
+          retention-days: 7

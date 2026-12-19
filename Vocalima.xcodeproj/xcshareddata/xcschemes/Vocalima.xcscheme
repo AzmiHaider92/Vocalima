@@ -5,7 +5,7 @@
    <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="F75109BEB4DD8800DA6B45F8" BuildableName="Vocalima.app" BlueprintName="Vocalima" ReferencedContainer="container:Vocalima.xcodeproj"/>
   </BuildActionEntry></BuildActionEntries>
  </BuildAction>
- <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES"><Testables/></TestAction>
+ <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES"><Testables><TestableReference skipped="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="E8B76B59FC3B51F0F1B6A82E" BuildableName="VocalimaUITests.xctest" BlueprintName="VocalimaUITests" ReferencedContainer="container:Vocalima.xcodeproj"/></TestableReference></Testables></TestAction>
  <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.IDEFoundation.Launcher.LLDB" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" debugServiceExtension="internal" allowLocationSimulation="YES">
   <BuildableProductRunnable runnableDebuggingMode="0"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="F75109BEB4DD8800DA6B45F8" BuildableName="Vocalima.app" BlueprintName="Vocalima" ReferencedContainer="container:Vocalima.xcodeproj"/></BuildableProductRunnable>
  </LaunchAction>

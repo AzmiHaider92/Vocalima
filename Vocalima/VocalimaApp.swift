@@ -27,7 +27,17 @@ final class WordStore: ObservableObject {
     private var widgetNeedsRefresh = false
     private var pendingWidgetRefresh: Task<Void, Never>?
 
-    init() { reload() }
+    private var isUITesting: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("--ui-testing")
+        #else
+        false
+        #endif
+    }
+    init() {
+        if isUITesting { collection = WordCollection(words: [.preview]); return }
+        reload()
+    }
 
     private func requestWidgetRefresh() {
         widgetNeedsRefresh = true
@@ -51,6 +61,7 @@ final class WordStore: ObservableObject {
     }
 
     func reload() {
+        guard !isUITesting else { return }
         do {
             collection = try WordStorage.load()
             widgetSettings = try WidgetSettings.load()
@@ -62,6 +73,7 @@ final class WordStore: ObservableObject {
     }
 
     func updateWidgetSettings(_ settings: WidgetSettings) {
+        if isUITesting { widgetSettings = settings; return }
         do {
             try settings.save()
             widgetSettings = settings

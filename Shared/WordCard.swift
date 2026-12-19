@@ -140,7 +140,6 @@ struct BilingualText: View {
     var body: some View {
         Text(language.text(english))
             .multilineTextAlignment(alignment == .center ? .center : .leading)
-            .environment(\.layoutDirection, language.isArabic ? .rightToLeft : .leftToRight)
     }
 }
 
