@@ -232,3 +232,16 @@ check(TreeDesign.make(number: 21).trunks.count == 2, "Twin trunks have two main 
 check(GardenProgress.stages(for: 1) == [0,5,15,30,60,100], "First tree remains easy")
 check(GardenProgress(totalReviews: 25000).cycle == 2, "Progress continues beyond first thirty trees")
 print("Passed family order, unlock boundaries, endless cycles, stable distinct geometry and progress preservation checks.")
+
+check(ArabicCopy.translation("Today’s word") == "كلمة اليوم", "Daily heading has Arabic label")
+for label in ["Home","My words","Quiz","Settings","Your progress","View orchard","Show hint","Show answer","Forgot","Hard","Easy","Quiz complete!","Save","Cancel","Widget size","Style colour","Words saved","Lifetime reviews"] {
+    check(ArabicCopy.translation(label) != nil, "Main controls have Arabic copy")
+}
+check(ArabicCopy.translation("Tree 26 · Ancient Roots · In bloom") == "الشجرة 26 · عتيقة الجذور · مزهرة", "Tree families and stages translate together")
+check(ArabicCopy.translation("5 / 100 reviews for this tree · Next growth in 10") == "5 / 100 مراجعة لهذه الشجرة · النمو التالي بعد 10 مراجعة", "Review progress translates without changing numbers")
+check(ArabicCopy.translation("2 of 5 remembered") == "تذكّرت 2 من 5", "Quiz result translation preserves counts")
+check(ArabicCopy.translation("Streak: 1 day") == "المواظبة: يوم واحد", "Streak singular is Arabic")
+check(ArabicCopy.translation("Streak: 2 days") == "المواظبة: يومان", "Streak dual is Arabic")
+check(ArabicCopy.translation("resilient") == nil && ArabicCopy.translation("She stayed resilient during a difficult year.") == nil, "Vocabulary is not UI copy")
+check(ArabicCopy.accessible("Pronounce serene").contains("استمع إلى نطق serene"), "Pronunciation accessibility is bilingual")
+print("Passed bilingual headings, navigation, controls, review counters, tree labels, results and vocabulary separation checks.")

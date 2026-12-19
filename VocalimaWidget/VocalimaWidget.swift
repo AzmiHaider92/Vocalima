@@ -68,7 +68,7 @@ struct VocalimaWidget: Widget {
             DailyWidgetView(entry: entry)
         }
         .configurationDisplayName("Vocalima")
-        .description("Your English word, its Arabic meaning, and a simple example.")
+        .description("Your daily word and Arabic meaning. كلمة يومية مع معناها بالعربية وجملة بسيطة.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }

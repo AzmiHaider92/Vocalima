@@ -23,15 +23,15 @@ struct WordEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("English word") {
-                    TextField("e.g. resilient", text: $word.english)
+                BilingualSection("English word") {
+                    TextField("e.g. resilient · مثل: resilient", text: $word.english)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .disabled(busy || existing != nil)
                         .submitLabel(.search).onSubmit { lookup() }
                     Button(action: lookup) {
                         HStack {
                             if busy { ProgressView() }
-                            Text(busy ? "Finding meaning and example…" : "Find meaning and example")
+                            BilingualText(busy ? "Finding meaning and example…" : "Find meaning and example")
                         }
                     }
                     .disabled(busy || word.english.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -43,45 +43,45 @@ struct WordEditor: View {
                     message = nil
                 }
 
-                Section("Arabic meaning") {
+                BilingualSection("Arabic meaning") {
                     TextField("المعنى بالعربية", text: $word.arabic, axis: .vertical)
                         .lineLimit(2...5).multilineTextAlignment(.trailing)
                         .environment(\.layoutDirection, .rightToLeft).disabled(busy)
                 }
 
-                Section("A simple example") {
-                    TextField("An English sentence using the word", text: $word.example, axis: .vertical)
+                BilingualSection("A simple example") {
+                    TextField("An English sentence · جملة إنجليزية", text: $word.example, axis: .vertical)
                         .lineLimit(2...5).disabled(busy)
                 }
 
                 if let message {
-                    Section { Text(message).font(.callout).foregroundStyle(.secondary) }
+                    Section { BilingualText(message).font(.callout).foregroundStyle(.secondary) }
                 }
 
                 Section {
-                    Text("Review or edit the result before saving. Automatic lookup sends the word to Free Dictionary API and its definition to MyMemory for Arabic translation. Saved words stay on this device.")
+                    BilingualText("Review or edit the result before saving. Automatic lookup sends the word to Free Dictionary API and its definition to MyMemory for Arabic translation. Saved words stay on this device.")
                         .font(.footnote).foregroundStyle(.secondary)
                     if word.exampleIsGenerated == true {
-                        Text("Example generated on your iPhone with Apple Intelligence.")
+                        BilingualText("Example generated on your iPhone with Apple Intelligence.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     if let url = URL(string: word.sourceURL), !word.sourceURL.isEmpty {
-                        Link("Dictionary source", destination: url)
+                        Link(destination: url) { BilingualText("Dictionary source") }
                     }
                     if let url = URL(string: word.licenseURL), !word.licenseName.isEmpty {
-                        Link("Dictionary license: \(word.licenseName)", destination: url)
+                        Link(destination: url) { BilingualText("Dictionary license: \(word.licenseName)") }
                     }
-                    Link("Translation by MyMemory", destination: URL(string: "https://mymemory.translated.net/")!)
+                    Link(destination: URL(string: "https://mymemory.translated.net/")!) { BilingualText("Translation by MyMemory") }
                 }
             }
-            .navigationTitle(existing == nil ? "Add a word" : "Edit word")
+            .navigationTitle(existing == nil ? "Add a word · إضافة كلمة" : "Edit word · تعديل الكلمة")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { lookupTask?.cancel(); dismiss() }
+                    BilingualButton("Cancel") { lookupTask?.cancel(); dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save() }.disabled(!canSave)
+                    BilingualButton("Save") { save() }.disabled(!canSave)
                 }
             }
             .onDisappear { lookupTask?.cancel() }
@@ -114,7 +114,7 @@ struct WordEditor: View {
                 if result.arabic.isEmpty {
                     notices.append("Arabic translation is temporarily unavailable. Try again or enter the meaning above.")
                 }
-                message = notices.isEmpty ? nil : notices.joined(separator: " ")
+                message = notices.isEmpty ? nil : notices.joined(separator: "\n")
             } catch is CancellationError {
                 return
             } catch {

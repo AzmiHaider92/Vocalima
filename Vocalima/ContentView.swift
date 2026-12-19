@@ -6,19 +6,28 @@ struct ContentView: View {
     @EnvironmentObject private var store: WordStore
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("vocalima.darkAppearance") private var dark = false
+    @State private var selectedTab = 0
 
     var body: some View {
-        TabView {
-            VocabularyHomeView().tabItem { Label("Home", systemImage: "sun.max") }
-            VocabularyWordsView().tabItem { Label("My words", systemImage: "book") }
-            VocabularyQuizView().tabItem { Label("Quiz", systemImage: "questionmark.circle") }
-            WidgetSettingsView().tabItem { Label("Settings", systemImage: "gearshape") }
+        TabView(selection: $selectedTab) {
+            VocabularyHomeView().tag(0).toolbar(.hidden, for: .tabBar)
+            VocabularyWordsView().tag(1).toolbar(.hidden, for: .tabBar)
+            VocabularyQuizView().tag(2).toolbar(.hidden, for: .tabBar)
+            WidgetSettingsView().tag(3).toolbar(.hidden, for: .tabBar)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack(spacing: 0) {
+                tabButton("Home", icon: "sun.max", index: 0)
+                tabButton("My words", icon: "book", index: 1)
+                tabButton("Quiz", icon: "questionmark.circle", index: 2)
+                tabButton("Settings", icon: "gearshape", index: 3)
+            }.padding(.vertical, 8).background(.bar)
         }
         .tint(store.widgetSettings.appAccentColor)
         .preferredColorScheme(dark ? .dark : .light)
-        .alert("Couldn’t update Vocalima", isPresented: Binding(
+        .alert("Couldn’t update Vocalima · تعذّر التحديث", isPresented: Binding(
             get: { store.error != nil }, set: { if !$0 { store.error = nil } }
-        )) { Button("OK") { store.error = nil } } message: { Text(store.error ?? "") }
+        )) { Button("OK · حسنًا") { store.error = nil } } message: { Text(ArabicCopy.accessible(store.error ?? "") + (ArabicCopy.translation(store.error ?? "") == nil ? "\nتعذّر إكمال العملية. حاول مجددًا." : "")) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.reload() }
             if phase == .background {
@@ -27,6 +36,17 @@ struct ContentView: View {
             }
         }
     }
+    private func tabButton(_ title: String, icon: String, index: Int) -> some View {
+        Button { selectedTab = index } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 19))
+                BilingualText(title, alignment: .center).font(.system(size: 10, weight: .medium))
+            }.frame(maxWidth: .infinity).frame(minHeight: 52).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .foregroundStyle(selectedTab == index ? store.widgetSettings.appAccentColor : .secondary)
+            .accessibilityAddTraits(selectedTab == index ? .isSelected : [])
+    }
+
 }
 
 struct VocabularyHomeView: View {
@@ -38,7 +58,7 @@ struct VocabularyHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("A LITTLE LEARNING, EVERY DAY").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(.secondary)
+                        BilingualText("A LITTLE LEARNING, EVERY DAY").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                         HStack {
                             TimelineView(.periodic(from: .now, by: 60)) { context in
                                 StreakHeading(count: store.learning.currentStreak(at: context.date))
@@ -50,18 +70,18 @@ struct VocabularyHomeView: View {
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         if let word = store.collection.word(for: context.date) {
                             VStack(alignment: .leading, spacing: 16) {
-                                Label("Today’s word", systemImage: "sun.max").font(.caption.weight(.semibold)).foregroundStyle(store.widgetSettings.appAccentColor)
+                                Label { BilingualText("Today’s word") } icon: { Image(systemName: "sun.max") }.font(.caption.weight(.semibold)).foregroundStyle(store.widgetSettings.appAccentColor)
                                 HStack(alignment: .center, spacing: 12) {
                                     Text(word.english).font(.system(size: 52, weight: .regular, design: .serif))
                                         .minimumScaleFactor(0.55).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                                     PronunciationButton(word: word.english)
                                 }.padding(.top, 8)
-                                Text(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary)
+                                BilingualText(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary)
                                 Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
                                     .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
                                     .padding(.vertical, 12)
                                 Divider()
-                                Text("IN A SENTENCE").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
+                                BilingualText("IN A SENTENCE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                                 Text(word.example).font(.body).lineSpacing(6)
                             }
                             .padding(26).frame(maxWidth: .infinity, alignment: .leading)
@@ -69,9 +89,9 @@ struct VocabularyHomeView: View {
                         } else {
                             VStack(spacing: 20) {
                                 Image(systemName: "book").font(.largeTitle).foregroundStyle(store.widgetSettings.appAccentColor)
-                                Text("Your first word starts here.").font(.title2.weight(.semibold)).multilineTextAlignment(.center)
-                                Text("You have 0 saved words.\nAdd a word you’d like to remember.").foregroundStyle(.secondary).multilineTextAlignment(.center)
-                                Button("Add a word") { adding = true }
+                                BilingualText("Your first word starts here.").font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                                BilingualText("You have 0 saved words.\nAdd a word you’d like to remember.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                BilingualButton("Add a word") { adding = true }
                                     .buttonStyle(.borderedProminent).tint(store.widgetSettings.backgroundColor)
                                     .foregroundStyle(store.widgetSettings.textColor)
                             }
@@ -91,7 +111,7 @@ struct VocabularyHomeView: View {
                     HStack(spacing: 16) {
                         AppearanceButton()
                         Button { adding = true } label: { Image(systemName: "plus.circle.fill").font(.title2) }
-                            .accessibilityLabel("Add a word")
+                            .accessibilityLabel(ArabicCopy.accessible("Add a word"))
                     }
                 }
             }
@@ -112,11 +132,11 @@ struct VocabularyWordsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("\(store.collection.words.count) saved words") {
+                BilingualSection("\(store.collection.words.count) saved words") {
                     if visibleWords.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(query.isEmpty ? "Room for your first word." : "No matching words.").font(.headline)
-                            if query.isEmpty { Button("Add a word") { adding = true } }
+                            BilingualText(query.isEmpty ? "Room for your first word." : "No matching words.").font(.headline)
+                            if query.isEmpty { BilingualButton("Add a word") { adding = true } }
                         }.padding(.vertical, 16)
                     }
                     ForEach(visibleWords) { word in
@@ -137,11 +157,11 @@ struct VocabularyWordsView: View {
                     }
                 }
             }
-            .searchable(text: $query, prompt: "Find a word")
-            .navigationTitle("My words")
+            .searchable(text: $query, prompt: "Find a word · ابحث عن كلمة")
+            .navigationTitle("My words · كلماتي").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { adding = true } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel("Add a word")
+                    Button { adding = true } label: { Image(systemName: "plus.circle.fill") }.accessibilityLabel(ArabicCopy.accessible("Add a word"))
                 }
             }
             .sheet(isPresented: $adding) { WordEditor() }
@@ -154,7 +174,7 @@ struct AppearanceButton: View {
     @AppStorage("vocalima.darkAppearance") private var dark = false
     var body: some View {
         Button { dark.toggle() } label: { Image(systemName: dark ? "sun.max" : "moon") }
-            .accessibilityLabel(dark ? "Switch to light appearance" : "Switch to dark appearance")
+            .accessibilityLabel(ArabicCopy.accessible(dark ? "Switch to light appearance" : "Switch to dark appearance"))
     }
 }
 
@@ -184,22 +204,22 @@ struct WidgetSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Quiz") {
-                    Stepper("Words per quiz: \(store.learning.quizCount)", value: Binding(
+                BilingualSection("Quiz") {
+                    Stepper(value: Binding(
                         get: { store.learning.quizCount }, set: { store.setQuizCount($0) }
-                    ), in: 1...50)
-                    Text("The maximum for your next quiz. Only due or new words appear, with no repeats. Fewer due words means a shorter quiz. You can choose extra practice when caught up.")
+                    ), in: 1...50) { BilingualText("Words per quiz: \(store.learning.quizCount)") }
+                    BilingualText("The maximum for your next quiz. Only due or new words appear, with no repeats. Fewer due words means a shorter quiz. You can choose extra practice when caught up.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section {
                     Picker("Widget size", selection: size) {
                         ForEach(WidgetSettings.Size.allCases, id: \.self) { value in
-                            Text(value.title).tag(value)
+                            Text(value.title + " · " + (ArabicCopy.translation(value.title) ?? "")).tag(value)
                         }
                     }
                     .pickerStyle(.segmented)
-                } header: { Text("Widget size") } footer: {
-                    Text("Choose the same size when adding or resizing Vocalima on your Home Screen. iOS controls the size of installed widgets.")
+                } header: { BilingualText("Widget size") } footer: {
+                    BilingualText("Choose the same size when adding or resizing Vocalima on your Home Screen. iOS controls the size of installed widgets.")
                 }
                 Section {
                     HStack(spacing: 12) {
@@ -218,19 +238,19 @@ struct WidgetSettingsView: View {
                                 .frame(width: 34, height: 34)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(name)
+                            .accessibilityLabel(ArabicCopy.accessible(name))
                             .accessibilityAddTraits(store.widgetSettings.backgroundHex.lowercased() == hex ? .isSelected : [])
                         }
                     }
-                    ColorPicker("Custom style colour", selection: background, supportsOpacity: false)
-                } header: { Text("Style colour") } footer: {
-                    Text("Applies to the app’s accents and widget background. The pomegranate logo always keeps its original colours.")
+                    ColorPicker(selection: background, supportsOpacity: false) { BilingualText("Custom style colour") }
+                } header: { BilingualText("Style colour") } footer: {
+                    BilingualText("Applies to the app’s accents and widget background. The pomegranate logo always keeps its original colours.")
                 }
                 Section {
-                    Text("To add the widget, touch and hold your iPhone Home Screen, choose Edit → Add Widget, search for Vocalima, and choose Medium or Large.")
+                    BilingualText("To add the widget, touch and hold your iPhone Home Screen, choose Edit → Add Widget, search for Vocalima, and choose Medium or Large.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("Widget preview") {
+                BilingualSection("Widget preview") {
                     WidgetContent(word: store.collection.word(for: .now), settings: store.widgetSettings,
                                   compact: store.widgetSettings.preferredSize == .medium)
                         .padding(20)
@@ -254,7 +274,7 @@ struct VocalimaBrandTitle: View {
                 .frame(width: 32, height: 32)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .accessibilityHidden(true)
-            Text("Vocalima").font(.headline).foregroundStyle(.primary)
+            BilingualText("Vocalima").font(.headline).foregroundStyle(.primary)
         }
     }
 }
@@ -275,12 +295,12 @@ struct VocabularyQuizView: View {
                               let word = store.collection.words.first(where: { $0.id == session.wordID }) {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
-                                Text("YOUR DAILY PRACTICE").font(.caption2.weight(.semibold)).tracking(1)
+                                BilingualText("YOUR DAILY PRACTICE").font(.caption2.weight(.semibold))
                                 Spacer()
-                                Text("\(session.results.count + 1) of \(session.wordIDs.count)").font(.subheadline.monospacedDigit())
+                                BilingualText("\(session.results.count + 1) of \(session.wordIDs.count)").font(.subheadline.monospacedDigit())
                             }.foregroundStyle(.secondary)
                             ProgressView(value: Double(session.results.count), total: Double(session.wordIDs.count))
-                            Text("What does it mean?").font(.title.weight(.semibold))
+                            BilingualText("What does it mean?").font(.title.weight(.semibold))
                         }
                         QuizQuestionCard(word: word, session: session)
                     } else {
@@ -300,18 +320,18 @@ struct VocabularyQuizView: View {
     private var quizStart: some View {
         VStack(spacing: 22) {
             Image(systemName: "rectangle.stack.fill").font(.system(size: 44)).foregroundStyle(store.widgetSettings.appAccentColor)
-            Text(store.collection.words.isEmpty ? "Your quiz starts with a word." : "A little practice. A lasting word.")
+            BilingualText(store.collection.words.isEmpty ? "Your quiz starts with a word." : "A little practice. A lasting word.")
                 .font(.title.weight(.semibold)).multilineTextAlignment(.center)
             if store.collection.words.isEmpty {
-                Text("Add a word to your list, then come back to practise.").foregroundStyle(.secondary).multilineTextAlignment(.center)
-                Button("Add a word") { adding = true }.buttonStyle(.borderedProminent).foregroundStyle(store.widgetSettings.textColor)
+                BilingualText("Add a word to your list, then come back to practise.").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                BilingualButton("Add a word") { adding = true }.buttonStyle(.borderedProminent).foregroundStyle(store.widgetSettings.textColor)
             } else {
-                Text("\(min(store.learning.quizCount, store.learning.dueCount(words: store.collection.words))) words ready · \(store.learning.dueCount(words: store.collection.words)) due or new")
+                BilingualText("\(min(store.learning.quizCount, store.learning.dueCount(words: store.collection.words))) words ready · \(store.learning.dueCount(words: store.collection.words)) due or new")
                     .foregroundStyle(.secondary)
-                Text("Reveal the answer, then tell us how well you remembered it. We’ll plan when to show it again.")
+                BilingualText("Reveal the answer, then tell us how well you remembered it. We’ll plan when to show it again.")
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
-                Button(store.learning.dueCount(words: store.collection.words) == 0 ? "Practice again" : "Start quiz") { store.startQuiz(allowEarlyPractice: store.learning.dueCount(words: store.collection.words) == 0) }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(store.widgetSettings.textColor)
-                Text(store.learning.dueCount(words: store.collection.words) == 0 ? "You’re all caught up. Extra practice is optional." : "Change quiz length in Settings.").font(.footnote).foregroundStyle(.secondary)
+                BilingualButton(store.learning.dueCount(words: store.collection.words) == 0 ? "Practice again" : "Start quiz") { store.startQuiz(allowEarlyPractice: store.learning.dueCount(words: store.collection.words) == 0) }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(store.widgetSettings.textColor)
+                BilingualText(store.learning.dueCount(words: store.collection.words) == 0 ? "You’re all caught up. Extra practice is optional." : "Change quiz length in Settings.").font(.footnote).foregroundStyle(.secondary)
             }
         }
         .tint(store.widgetSettings.backgroundColor)
@@ -327,34 +347,34 @@ struct QuizQuestionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
-            Label("Your word", systemImage: "questionmark.circle").font(.caption.weight(.semibold))
+            Label { BilingualText("Your word") } icon: { Image(systemName: "questionmark.circle") }.font(.caption.weight(.semibold))
                 .foregroundStyle(store.widgetSettings.appAccentColor)
             HStack(alignment: .top, spacing: 12) {
                 Text(word.english).font(.system(size: 48, design: .serif))
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                 PronunciationButton(word: word.english)
             }
-            if !word.partOfSpeech.isEmpty { Text(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary) }
+            if !word.partOfSpeech.isEmpty { BilingualText(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary) }
             Divider()
             if session.hintShown {
-                Text("IN A SENTENCE").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
-                Text(word.example.isEmpty ? "No sentence saved for this word." : word.example).lineSpacing(6)
+                BilingualText("IN A SENTENCE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                BilingualText(word.example.isEmpty ? "No sentence saved for this word." : word.example).lineSpacing(6)
             } else {
-                Button("Show hint", systemImage: "lightbulb") { store.showQuizHint() }
+                BilingualButton("Show hint", systemImage: "lightbulb") { store.showQuizHint() }
                     .buttonStyle(.bordered).controlSize(.large)
             }
             if session.answerShown {
-                Text("ARABIC MEANING").font(.caption2.weight(.semibold)).tracking(1).foregroundStyle(.secondary)
+                BilingualText("ARABIC MEANING").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                 Text(word.arabic).font(.title2).frame(maxWidth: .infinity, alignment: .trailing)
                     .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "ar"))
                 Divider()
-                Text("How well did you remember?").font(.headline)
+                BilingualText("How well did you remember?").font(.headline)
                 HStack(spacing: 8) {
                     ForEach(ReviewRating.allCases, id: \.self) { rating in
                         Button { store.rateQuiz(rating, word: word) } label: {
                             VStack(spacing: 6) {
-                                Text(rating.title).font(.subheadline.weight(.semibold))
-                                Text(WordReview.scheduled(after: store.learning.reviews[word.id.uuidString], rating: rating, at: .now).intervalLabel)
+                                BilingualText(rating.title).font(.subheadline.weight(.semibold))
+                                BilingualText(WordReview.scheduled(after: store.learning.reviews[word.id.uuidString], rating: rating, at: .now).intervalLabel)
                                     .font(.caption)
                             }.frame(maxWidth: .infinity).padding(.vertical, 13)
                                 .foregroundStyle(store.widgetSettings.appAccentColor)
@@ -362,9 +382,9 @@ struct QuizQuestionCard: View {
                         }.buttonStyle(.plain)
                     }
                 }
-                Text("Hard and Easy count as remembered. Forgot comes back sooner.").font(.caption).foregroundStyle(.secondary)
+                BilingualText("Hard and Easy count as remembered. Forgot comes back sooner.").font(.caption).foregroundStyle(.secondary)
             } else {
-                Button("Show answer") { store.showQuizAnswer() }
+                BilingualButton("Show answer") { store.showQuizAnswer() }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
             }
@@ -388,27 +408,27 @@ struct QuizResultsView: View {
                 Image(systemName: "party.popper.fill").font(.system(size: 48)).foregroundStyle(store.widgetSettings.appAccentColor)
             }.scaleEffect(appeared || reduceMotion ? 1 : 0.5)
             VStack(spacing: 10) {
-                Text("Quiz complete!").font(.largeTitle.weight(.bold))
-                Text(session.score == 100 ? "You remembered every word. Beautiful work!" : "Every review is a step forward. Well done!")
+                BilingualText("Quiz complete!").font(.largeTitle.weight(.bold))
+                BilingualText(session.score == 100 ? "You remembered every word. Beautiful work!" : "Every review is a step forward. Well done!")
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             VStack(spacing: 6) {
-                Text("\(session.score)%").font(.system(size: 70, weight: .bold, design: .rounded)).foregroundStyle(store.widgetSettings.appAccentColor)
-                Text("\(session.remembered) of \(session.results.count) remembered").font(.headline)
-                Text("Based on your own ratings").font(.caption).foregroundStyle(.secondary)
+                BilingualText("\(session.score)%").font(.system(size: 70, weight: .bold, design: .rounded)).foregroundStyle(store.widgetSettings.appAccentColor)
+                BilingualText("\(session.remembered) of \(session.results.count) remembered").font(.headline)
+                BilingualText("Based on your own ratings").font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
                 ForEach(ReviewRating.allCases, id: \.self) { rating in
                     VStack(spacing: 8) {
-                        Text("\(session.count(rating))").font(.title2.bold())
-                        Text(rating.title).font(.subheadline)
+                        BilingualText("\(session.count(rating))").font(.title2.bold())
+                        BilingualText(rating.title).font(.subheadline)
                     }.frame(maxWidth: .infinity).padding(.vertical, 16)
                         .background(store.widgetSettings.appAccentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
                 }
             }
-            Text("Your review schedule is saved. Difficult words return sooner; familiar ones get more space.")
+            BilingualText("Your review schedule is saved. Difficult words return sooner; familiar ones get more space.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button(store.learning.dueCount(words: store.collection.words) == 0 ? "Practice again" : "Another quiz", action: restart).buttonStyle(.borderedProminent).controlSize(.large)
+            BilingualButton(store.learning.dueCount(words: store.collection.words) == 0 ? "Practice again" : "Another quiz", action: restart).buttonStyle(.borderedProminent).controlSize(.large)
                 .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
         }
         .padding(24).frame(maxWidth: .infinity)
@@ -460,8 +480,8 @@ struct PronunciationButton: View {
                 .background(store.widgetSettings.appAccentColor.opacity(0.1), in: Circle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel("Pronounce \(word)")
-        .accessibilityHint("Hear the word spoken in English")
+        .accessibilityLabel(ArabicCopy.accessible("Pronounce \(word)"))
+        .accessibilityHint(ArabicCopy.accessible("Hear the word spoken in English"))
     }
 }
 
@@ -474,12 +494,12 @@ struct StreakHeading: View {
             Image(systemName: count > 0 ? "flame.fill" : "flame")
                 .foregroundStyle(count > 0 ? Color.orange : Color.secondary)
                 .accessibilityHidden(true)
-            Text("Streak: \(count) \(count == 1 ? "day" : "days")")
+            BilingualText("Streak: \(count) \(count == 1 ? "day" : "days")")
                 .foregroundStyle(.primary)
         }
         .font(.title.weight(.semibold))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Complete a quiz each day to keep your streak")
+        .accessibilityHint(ArabicCopy.accessible("Complete a quiz each day to keep your streak"))
     }
 }
 
@@ -492,25 +512,25 @@ struct GardenProgressCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Your progress").font(.headline)
+                BilingualText("Your progress").font(.headline)
                 Spacer()
-                Button("View orchard") { showingOrchard = true }.font(.caption.weight(.semibold))
+                BilingualButton("View orchard") { showingOrchard = true }.font(.caption.weight(.semibold))
             }
             PomegranateTree(stage: progress.stage, treeNumber: progress.treeNumber).frame(height: 175).accessibilityHidden(true)
-            Text("Tree \(progress.treeNumber) · \(progress.family.title) · \(progress.title)").font(.subheadline.weight(.semibold))
+            BilingualText("Tree \(progress.treeNumber) · \(progress.family.title) · \(progress.title)").font(.subheadline.weight(.semibold))
                 .foregroundStyle(store.widgetSettings.appAccentColor).frame(maxWidth: .infinity)
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(store.collection.words.count)").font(.title2.bold()).monospacedDigit()
-                    Text("Words saved").font(.caption).foregroundStyle(.secondary)
+                    BilingualText("\(store.collection.words.count)").font(.title2.bold()).monospacedDigit()
+                    BilingualText("Words saved").font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(progress.totalReviews)").font(.title2.bold()).monospacedDigit()
-                    Text("Lifetime reviews").font(.caption).foregroundStyle(.secondary)
+                    BilingualText("\(progress.totalReviews)").font(.title2.bold()).monospacedDigit()
+                    BilingualText("Lifetime reviews").font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             ProgressView(value: progress.fraction).tint(store.widgetSettings.appAccentColor)
-            Text(progress.isTreeComplete ? "Tree \(progress.treeNumber) complete! Your next review plants a new tree." : "\(progress.treeReviews) / \(progress.treeGoal) reviews for this tree · Next growth in \(progress.nextMilestone - progress.totalReviews)")
+            BilingualText(progress.isTreeComplete ? "Tree \(progress.treeNumber) complete! Your next review plants a new tree." : "\(progress.treeReviews) / \(progress.treeGoal) reviews for this tree · Next growth in \(progress.nextMilestone - progress.totalReviews)")
                 .font(.footnote).foregroundStyle(.secondary)
         }
         .padding(22).frame(maxWidth: .infinity, alignment: .leading)
@@ -535,19 +555,19 @@ struct OrchardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Text("Your endless orchard").font(.largeTitle.bold())
-                    Text("Trees grown: \(garden.completedTrees) · \(garden.totalReviews) lifetime reviews")
+                    BilingualText("Your endless orchard").font(.largeTitle.bold())
+                    BilingualText("Trees grown: \(garden.completedTrees) · \(garden.totalReviews) lifetime reviews")
                         .foregroundStyle(.secondary)
-                    Text("Five trees per family, each with its own shape. Later families need more reviews. After Ancient Roots, a new, harder cycle begins. Your completed trees stay yours.")
+                    BilingualText("Five trees per family, each with its own shape. Later families need more reviews. After Ancient Roots, a new, harder cycle begins. Your completed trees stay yours.")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    DisclosureGroup("Family unlocks · Cycle \(garden.cycle)") {
+                    DisclosureGroup {
                         VStack(alignment: .leading, spacing: 12) {
                             ForEach(TreeFamily.allCases, id: \.rawValue) { family in
                                 let first = (garden.cycle - 1) * 30 + family.firstTree
                                 HStack {
                                     VStack(alignment: .leading, spacing: 3) {
-                                        Text(family.title).font(.subheadline.weight(.semibold))
-                                        Text("Trees \(first)–\(first + 4) · From \(GardenProgress.start(of: first) + (first == 1 ? 0 : 1)) lifetime reviews")
+                                        BilingualText(family.title).font(.subheadline.weight(.semibold))
+                                        BilingualText("Trees \(first)–\(first + 4) · From \(GardenProgress.start(of: first) + (first == 1 ? 0 : 1)) lifetime reviews")
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
@@ -556,15 +576,15 @@ struct OrchardView: View {
                                 }
                             }
                         }.padding(.top, 12)
-                    }.font(.subheadline)
+                    } label: { BilingualText("Family unlocks · Cycle \(garden.cycle)") }.font(.subheadline)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
                         ForEach(treeNumbers, id: \.self) { number in
                             let complete = number <= garden.completedTrees
                             VStack(spacing: 10) {
                                 PomegranateTree(stage: complete ? 5 : garden.stage, treeNumber: number, animated: false)
                                     .frame(height: 130).accessibilityHidden(true)
-                                Text("Tree \(number) · \(TreeFamily.family(for: number).title)").font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
-                                Text(complete ? "Complete · \(GardenProgress.goal(for: number)) reviews" : "\(garden.title) · \(garden.treeReviews)/\(garden.treeGoal)")
+                                BilingualText("Tree \(number) · \(TreeFamily.family(for: number).title)").font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+                                BilingualText(complete ? "Complete · \(GardenProgress.goal(for: number)) reviews" : "\(garden.title) · \(garden.treeReviews)/\(garden.treeGoal)")
                                     .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                             }.padding(12).frame(maxWidth: .infinity)
                                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
@@ -572,18 +592,18 @@ struct OrchardView: View {
                     }
                     if pages > 1 {
                         HStack {
-                            Button("Previous") { page = max(0, page - 1) }.disabled(page == 0)
+                            BilingualButton("Previous") { page = max(0, page - 1) }.disabled(page == 0)
                             Spacer()
-                            Text("\(page + 1) / \(pages)").font(.caption).foregroundStyle(.secondary)
+                            BilingualText("\(page + 1) / \(pages)").font(.caption).foregroundStyle(.secondary)
                             Spacer()
-                            Button("Next") { page = min(pages - 1, page + 1) }.disabled(page >= pages - 1)
+                            BilingualButton("Next") { page = min(pages - 1, page + 1) }.disabled(page >= pages - 1)
                         }
                     }
                 }.padding(22)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Your orchard").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+            .navigationTitle("Your orchard · بستانك").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { BilingualButton("Done") { dismiss() } } }
         }.tint(store.widgetSettings.appAccentColor)
     }
 }

@@ -16,8 +16,10 @@ struct WordCard: View {
         VStack(alignment: .leading, spacing: compact ? 7 : 18) {
             HStack {
                 Image(systemName: "sun.max")
-                Text("WORD OF THE DAY")
-                    .font(.caption.weight(.semibold)).tracking(1.2)
+                Group {
+                    if compact { Text("Today’s word · كلمة اليوم").font(.system(size: 10, weight: .semibold)) }
+                    else { BilingualText("Today’s word").font(.caption.weight(.semibold)) }
+                }
                 Spacer(minLength: 0)
             }
             .foregroundStyle(accent)
@@ -27,7 +29,7 @@ struct WordCard: View {
                     .font(.system(compact ? .title2 : .largeTitle, design: .serif, weight: .semibold))
                     .minimumScaleFactor(0.65).lineLimit(1)
                 if !compact && !word.partOfSpeech.isEmpty {
-                    Text(word.partOfSpeech).font(.caption).foregroundStyle(ink.opacity(0.65))
+                    BilingualText(word.partOfSpeech).font(.caption).foregroundStyle(ink.opacity(0.65))
                 }
             }
 
@@ -99,9 +101,9 @@ struct WidgetContent: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Vocalima", systemImage: "text.book.closed").font(.headline)
-                    Text(storageUnavailable ? "Open Vocalima to reconnect your words." : "Your next word starts here.")
+                    BilingualText(storageUnavailable ? "Open Vocalima to reconnect your words." : "Your next word starts here.")
                         .font(.system(.title2, design: .serif))
-                    Text(storageUnavailable ? "Shared storage needs attention." : "Add your first word in Vocalima.")
+                    BilingualText(storageUnavailable ? "Shared storage needs attention." : "Add your first word in Vocalima.")
                         .font(.subheadline).opacity(0.8)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -109,4 +111,48 @@ struct WidgetContent: View {
         }
         .foregroundStyle(settings.textColor)
     }
+}
+
+
+struct BilingualText: View {
+    let english: String
+    var alignment: HorizontalAlignment = .leading
+    init(_ english: String, alignment: HorizontalAlignment = .leading) {
+        self.english = english; self.alignment = alignment
+    }
+    var body: some View {
+        VStack(alignment: alignment, spacing: 2) {
+            Text(english)
+            if let arabic = ArabicCopy.translation(english) {
+                Text(arabic).font(.caption).tracking(0)
+                    .environment(\.layoutDirection, .rightToLeft)
+                    .environment(\.locale, Locale(identifier: "ar"))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }.accessibilityElement(children: .combine)
+    }
+}
+
+struct BilingualButton: View {
+    let title: String
+    var systemImage: String?
+    let action: () -> Void
+    init(_ title: String, systemImage: String? = nil, action: @escaping () -> Void) {
+        self.title = title; self.systemImage = systemImage; self.action = action
+    }
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let systemImage { Image(systemName: systemImage) }
+                BilingualText(title, alignment: .center)
+            }
+        }
+    }
+}
+
+struct BilingualSection<Content: View>: View {
+    let title: String
+    let content: Content
+    init(_ title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
+    var body: some View { Section { content } header: { BilingualText(title) } }
 }
