@@ -281,7 +281,7 @@ function applyInterfaceLanguage(){
  document.querySelectorAll('.language-control').forEach(el=>el.dir='ltr');
  document.querySelectorAll('[title]').forEach(el=>{if(!el.dataset.englishTitle)el.dataset.englishTitle=el.title;el.title=interfaceText(el.dataset.englishTitle)});
  document.querySelectorAll('[data-english-label]').forEach(el=>el.setAttribute('aria-label',interfaceText(el.dataset.englishLabel)));
- document.querySelectorAll('input[placeholder]').forEach(el=>{if(!el.dataset.englishPlaceholder)el.dataset.englishPlaceholder=el.getAttribute('placeholder');el.setAttribute('placeholder',interfaceText(el.dataset.englishPlaceholder))});
+ document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(el=>{if(!el.dataset.englishPlaceholder)el.dataset.englishPlaceholder=el.getAttribute('placeholder');el.setAttribute('placeholder',interfaceText(el.dataset.englishPlaceholder))});
 }
 function setInterfaceLanguage(code){if(!['en','ar'].includes(code))return false;widgetSettings.language=code;saveWidgetSettings();applyInterfaceLanguage();return true}
 
