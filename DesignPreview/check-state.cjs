@@ -7,7 +7,7 @@ function load(saved,settings,extra={},progress){
  const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));if(progress)storage.set('vocalima-learning-v1',JSON.stringify(progress));
  const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
  return vm.runInNewContext(bootstrap+`
-;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
+;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,arabicLabel,arabicLabels,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
 }
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
@@ -131,3 +131,11 @@ for(let number=1;number<=90;number++){
 }
 assert.equal(fresh.treeDesign(21).trunks.length,2);assert.match(history.orchardPage(),/Family unlocks/);assert.match(history.orchardPage(),/Ancient Roots/);
 console.log('PASS: requested family order, five trees per family, endless harder cycles, stable distinct geometry, unlocks and canvas bounds.');
+
+for(const label of ['Today’s word','Your progress','View orchard','Home','My words','Quiz','Settings','Show hint','Show answer','Forgot','Hard','Easy','Widget size','Style colour','Save word','Cancel'])assert.ok(fresh.arabicLabel(label),label+' Arabic translation');
+assert.equal(fresh.arabicLabel('Today’s word'),'كلمة اليوم');
+assert.equal(fresh.arabicLabel('Tree 26 · Ancient Roots · In bloom'),'الشجرة 26 · عتيقة الجذور · مزهرة');
+assert.equal(fresh.arabicLabel('5 / 100 reviews for this tree · Next growth in 10'),'5 / 100 مراجعة لهذه الشجرة · النمو التالي بعد 10 مراجعة');
+assert.equal(fresh.arabicLabel('2 of 5 remembered'),'تذكّرت 2 من 5');
+assert.equal(fresh.arabicLabel('resilient'),null);assert.equal(fresh.arabicLabel(fresh.curated.resilient.example),null);
+console.log('PASS: Arabic headings, controls, dynamic progress/results, family labels and untouched vocabulary.');

@@ -127,3 +127,7 @@ View orchard opens a paginated collection of completed trees plus the current tr
 ### Orchard families
 
 The orchard uses five trees per family in this difficulty order: Upright (1–5), Weeping (6–10), Twisted (11–15), Wide Canopy (16–20), Twin Trunks (21–25), Ancient Roots (26–30). Tree 31 begins the next cycle with new deterministic shape variations. Each tree costs `100 + 50 × (tree number − 1)` additional reviews. Stages stay at 0%, 5%, 15%, 30%, 60%, 100% of that tree’s goal (rounded up). The first tree stays at 0, 5, 15, 30, 60, 100 reviews. Lifetime progress and existing completed trees are retained.
+
+### Bilingual interface
+
+English interface labels have compact Arabic translations beneath them throughout Home, My words, Quiz, Settings, the editor and orchard. Navigation uses two-line bilingual labels. The medium widget keeps its bilingual heading on one line to preserve space. Arabic text uses its own reading direction without reversing English vocabulary or example sentences. Interface copy and dynamic counters live in `ArabicCopy`; saved word and review data remain unchanged.
