@@ -580,16 +580,29 @@ struct PomegranateTree: View {
     private var detail: Int { min(8, max(0, treeNumber - 1)) }
     private var seed: Double { Double(max(0, treeNumber - 1)) }
     private var allLeaves: [(Double, Double, Double)] {
-        leaves + (0..<(detail * 4)).map { index in
-            let x = 130 + sin(Double(index) * 2.4 + seed * 0.73) * (55 + Double(detail) * 1.8)
-            let y = 48 + Double((index * 29) % 88)
-            return (x, y, x < 130 ? -35.0 : 35.0)
+        var points = leaves
+        let additionalCount: Int = detail * 4
+        for index in 0..<additionalCount {
+            let phase: Double = Double(index) * 2.4 + seed * 0.73
+            let radius: Double = 55.0 + Double(detail) * 1.8
+            let x: Double = 130.0 + sin(phase) * radius
+            let y: Double = 48.0 + Double((index * 29) % 88)
+            let angle: Double = x < 130.0 ? -35.0 : 35.0
+            points.append((x, y, angle))
         }
+        return points
     }
     private var allFruit: [(Double, Double)] {
-        fruit + (0..<(detail * 2)).map { index in
-            (130 + sin(Double(index) * 2.1 + seed) * 65, 50 + Double((index * 31 + treeNumber * 7) % 90))
+        var points = fruit
+        let additionalCount: Int = detail * 2
+        for index in 0..<additionalCount {
+            let phase: Double = Double(index) * 2.1 + seed
+            let x: Double = 130.0 + sin(phase) * 65.0
+            let offset: Int = (index * 31 + treeNumber * 7) % 90
+            let y: Double = 50.0 + Double(offset)
+            points.append((x, y))
         }
+        return points
     }
 
     private let leaves: [(Double, Double, Double)] = [
