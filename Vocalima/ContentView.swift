@@ -9,13 +9,15 @@ struct ContentView: View {
     @State private var selectedTab = 0
 
     var body: some View {
-        TabView(selection: $selectedTab) {
+        VStack(spacing: 0) {
+            TabView(selection: $selectedTab) {
             VocabularyHomeView().tag(0).toolbar(.hidden, for: .tabBar)
             VocabularyWordsView().tag(1).toolbar(.hidden, for: .tabBar)
             VocabularyQuizView().tag(2).toolbar(.hidden, for: .tabBar)
             WidgetSettingsView().tag(3).toolbar(.hidden, for: .tabBar)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
             HStack(spacing: 0) {
                 tabButton("Home", icon: "sun.max", index: 0)
                 tabButton("My words", icon: "book", index: 1)
