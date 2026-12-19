@@ -123,3 +123,7 @@ Each accepted quiz rating adds one review. Growth milestones are 0, 5, 15, 30, 6
 The first tree keeps its 0/5/15/30/60/100 review stages. Tree 2 needs 150 additional reviews, tree 3 needs 200, then each next goal rises by 50. Stage thresholds scale in the same proportions, rounded up. At an exact completion total, Home shows the flourishing tree; the next review starts the next tree. Lifetime reviews are never spent or reset.
 
 View orchard opens a paginated collection of completed trees plus the current tree. Each tree has a deterministic design seeded by its number, with richer branch forks, foliage and fruit on later trees. Small-card detail is bounded for legibility and rendering cost, while goals, tree numbers and seeded variation continue. Orchard thumbnails are static; the current Home tree sways unless Reduce Motion is enabled. The orchard derives from the existing lifetime total, so upgrades retain all growth without needing a new stored history format.
+
+### Orchard families
+
+The orchard uses five trees per family in this difficulty order: Upright (1–5), Weeping (6–10), Twisted (11–15), Wide Canopy (16–20), Twin Trunks (21–25), Ancient Roots (26–30). Tree 31 begins the next cycle with new deterministic shape variations. Each tree costs `100 + 50 × (tree number − 1)` additional reviews. Stages stay at 0%, 5%, 15%, 30%, 60%, 100% of that tree’s goal (rounded up). The first tree stays at 0, 5, 15, 30, 60, 100 reviews. Lifetime progress and existing completed trees are retained.

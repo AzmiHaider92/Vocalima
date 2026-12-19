@@ -7,7 +7,7 @@ function load(saved,settings,extra={},progress){
  const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));if(progress)storage.set('vocalima-learning-v1',JSON.stringify(progress));
  const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
  return vm.runInNewContext(bootstrap+`
-;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
+;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
 }
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
@@ -115,6 +115,19 @@ assert.ok(fresh.gardenInfo({garden:{totalReviews:2000000000}}).completedTrees>10
 assert.notEqual(fresh.pomegranateTree(5,1,false),fresh.pomegranateTree(5,2,false));assert.notEqual(fresh.pomegranateTree(5,20,false),fresh.pomegranateTree(5,21,false));
 const history=load({words:[],anchor:'2026-12-17'},null,{}, {quizCount:10,reviews:{},garden:{totalReviews:251},session:null});
 assert.match(history.orchardPage(),/Trees grown: 2/);assert.match(history.orchardPage(),/Tree 3/);assert.match(history.orchardPage(),/Complete · 150 reviews/);
-assert.match(history.gardenCard(),/Tree 3 · Seedling/);assert.match(history.gardenCard(),/1 \/ 200 reviews/);
+assert.match(history.gardenCard(),/Tree 3 · Upright · Seedling/);assert.match(history.gardenCard(),/1 \/ 200 reviews/);
 const paged=load({words:[],anchor:'2026-12-17'},null,{}, {quizCount:10,reviews:{},garden:{totalReviews:10000000},session:null});assert.equal((paged.orchardPage().match(/class="orchard-tile"/g)||[]).length,12);assert.match(paged.orchardPage(),/data-orchard-page/);
 console.log('PASS: endless tree goals, completion boundaries, old-total migration, procedural variants, orchard collection and bounded pagination.');
+
+assert.equal(Array.from(fresh.treeFamilies).join(','),'Upright,Weeping,Twisted,Wide Canopy,Twin Trunks,Ancient Roots');
+for(let i=0;i<6;i++)for(let j=0;j<5;j++){
+ const number=i*5+j+1;assert.equal(fresh.treeFamily(number),fresh.treeFamilies[i]);assert.equal(fresh.treeFamily(number+30),fresh.treeFamilies[i]);
+ assert.deepEqual(fresh.treeDesign(number),fresh.treeDesign(number));assert.notDeepEqual(fresh.treeDesign(number),fresh.treeDesign(number+30));
+ const first=i*5+1,total=first===1?0:25*(first-1)*(first+2)+1;assert.equal(fresh.gardenInfo({garden:{totalReviews:total}}).treeNumber,first);
+}
+for(let number=1;number<=90;number++){
+ const art=fresh.treeDesign(number);for(const c of [...art.trunks,...art.branches,...art.roots])for(const p of [c.a,c.b,c.c,c.d])assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>0&&p.x<300&&p.y>=0&&p.y<230,'geometry bounds '+number);
+ assert.equal(art.roots.length>0,art.family==='Ancient Roots');assert.equal(!!art.hollow,art.family==='Ancient Roots');
+}
+assert.equal(fresh.treeDesign(21).trunks.length,2);assert.match(history.orchardPage(),/Family unlocks/);assert.match(history.orchardPage(),/Ancient Roots/);
+console.log('PASS: requested family order, five trees per family, endless harder cycles, stable distinct geometry, unlocks and canvas bounds.');

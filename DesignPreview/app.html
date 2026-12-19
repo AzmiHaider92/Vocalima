@@ -22,9 +22,10 @@
 
 .streak-title{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;font-size:clamp(24px,6.8vw,32px);letter-spacing:-.8px}.streak-flame{width:29px;height:34px;stroke-width:1.6;flex-shrink:0}.streak-flame.is-empty{fill:none;stroke:var(--muted)}.streak-flame.is-lit{fill:url(#streak-fire);stroke:#e87524}.streak-flame .fire-core{fill:#fff5cc;stroke:none}
 
-.home-stack{max-width:640px;margin:auto;display:grid;gap:22px}.garden-card{padding:24px;background:var(--paper);border:1px solid var(--line);border-radius:24px;overflow:hidden}.garden-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.garden-heading h2{font-size:19px}.garden-stage{font-size:12px;font-weight:600;white-space:nowrap;color:var(--brand);background:var(--soft);padding:6px 11px;border-radius:30px}.garden-art{height:175px;margin:5px 0 14px}.garden-art svg{width:100%;height:175px;stroke:none;overflow:visible}.tree-sway{transform-origin:130px 170px;animation:tree-breeze 4.5s ease-in-out infinite alternate}.leaf-motion{transform-origin:0 0;animation:leaf-breeze 3.5s var(--leaf-delay) ease-in-out infinite alternate}.garden-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.garden-stats>div{display:grid;gap:4px}.garden-stats strong{font-size:25px;line-height:1.2;font-variant-numeric:tabular-nums}.garden-stats span{font-size:12px;color:var(--muted)}.garden-card p{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0 0}.garden-progress{display:block;appearance:none;width:100%;height:6px;background:var(--soft);border:0;border-radius:10px;overflow:hidden;margin:18px 0 0;accent-color:var(--brand)}.garden-progress::-webkit-progress-bar{background:var(--soft)}.garden-progress::-webkit-progress-value{background:var(--brand);border-radius:10px}.garden-progress::-moz-progress-bar{background:var(--brand)}@keyframes tree-breeze{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}@keyframes leaf-breeze{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}@media(prefers-reduced-motion:reduce){.tree-sway,.leaf-motion{animation:none}}
+.home-stack{max-width:640px;margin:auto;display:grid;gap:22px}.garden-card{padding:24px;background:var(--paper);border:1px solid var(--line);border-radius:24px;overflow:hidden}.garden-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.garden-heading h2{font-size:19px}.garden-stage{font-size:12px;font-weight:600;white-space:nowrap;color:var(--brand);background:var(--soft);padding:6px 11px;border-radius:30px}.garden-art{height:175px;margin:5px 0 14px}.garden-art svg{width:100%;height:175px;stroke:none;overflow:visible}.tree-sway{transform-origin:150px 210px;animation:tree-breeze 4.5s ease-in-out infinite alternate}.leaf-motion{transform-origin:0 0;animation:leaf-breeze 3.5s var(--leaf-delay) ease-in-out infinite alternate}.garden-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.garden-stats>div{display:grid;gap:4px}.garden-stats strong{font-size:25px;line-height:1.2;font-variant-numeric:tabular-nums}.garden-stats span{font-size:12px;color:var(--muted)}.garden-card p{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0 0}.garden-progress{display:block;appearance:none;width:100%;height:6px;background:var(--soft);border:0;border-radius:10px;overflow:hidden;margin:18px 0 0;accent-color:var(--brand)}.garden-progress::-webkit-progress-bar{background:var(--soft)}.garden-progress::-webkit-progress-value{background:var(--brand);border-radius:10px}.garden-progress::-moz-progress-bar{background:var(--brand)}@keyframes tree-breeze{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}@keyframes leaf-breeze{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}@media(prefers-reduced-motion:reduce){.tree-sway,.leaf-motion{animation:none}}
 
 .garden-current{font-size:14px;font-weight:600;text-align:center;color:var(--brand);margin:-4px 0 18px}.orchard-page{max-width:700px;margin:auto}.orchard-page>.pagehead{margin-top:25px;margin-bottom:18px}.orchard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:26px 0}.orchard-tile{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:12px;text-align:center;min-width:0}.orchard-art{height:135px}.orchard-art svg{width:100%;height:135px;stroke:none;overflow:visible}.orchard-tile h2{font-size:17px}.orchard-tile p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 4px}.orchard-pager{display:flex;align-items:center;justify-content:space-between;gap:12px}.orchard-pager span{font-size:13px;color:var(--muted)}.orchard-pager button:disabled{opacity:.4;cursor:default}
+.family-unlocks{margin-top:20px;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--paper)}.family-unlocks summary{cursor:pointer;color:var(--brand);font-weight:600}.family-unlocks>div{display:grid;gap:4px;margin-top:16px}.family-unlocks span{font-size:12px;color:var(--muted)}
 </style>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -118,30 +119,69 @@ function gardenInfo(value=learning){
  const nextLocal=milestones.find(n=>n>treeReviews);
  return {totalReviews,treeNumber,treeGoal:goal,treeReviews,completedTrees,isComplete:treeReviews>=goal,stage,title:['Seedling','Taking root','Growing strong','In bloom','First fruit','Flourishing'][stage],next:nextLocal===undefined?totalReviews+1:treeEnd(treeNumber-1)+nextLocal,fraction:Math.min(1,treeReviews/goal)};
 }
-function pomegranateTree(stage,treeNumber=1,animated=true){
- const detail=Math.min(8,Math.max(0,treeNumber-1)),seed=treeNumber-1;
- const leaves=[[114,100,-40],[139,77,30],[91,81,-42],[161,98,30],[74,111,-45],[181,122,35],[104,54,-35],[151,47,30],[54,84,-35],[197,87,38],[77,49,-40],[175,52,38],[126,32,-20],[99,125,-35],[156,131,35],[49,116,-30],[207,116,35],[61,62,-38],[191,62,40],[126,70,5]];
- const fruit=[[78,98],[176,100],[112,58],[147,123],[57,121],[196,73]];
- for(let i=0;i<detail*4;i++){const x=130+Math.sin(i*2.4+seed*.73)*(55+detail*1.8);leaves.push([x,48+(i*29)%88,x<130?-35:35])}
- for(let i=0;i<detail*2;i++)fruit.push([130+Math.sin(i*2.1+seed)*65,50+(i*31+treeNumber*7)%90]);
- const treeGreen=treeNumber===1?'#408a63':'hsl('+(144+Math.sin(seed*.8)*12.6)+' 52% 36%)';
- const scale=[.4,.58,.83,.94,1,1][stage];
- let art='<path d="M130 171C119 131 139 87 128 43" fill="none" stroke="#785442" stroke-width="'+(6+detail*.8)+'" stroke-linecap="round"/>';
- const branches=['M129 135Q102 103 70 93','M130 120Q161 85 191 79','M129 97Q103 64 79 48','M130 82Q152 53 174 46'];
- branches.slice(0,stage?4:2).forEach(d=>art+='<path d="'+d+'" fill="none" stroke="#785442" stroke-width="3" stroke-linecap="round"/>');
- if(stage>=1)for(let i=0;i<detail*2;i++){const side=i%2===0?-1:1,y=65+(i*19)%70,x=130+side*(42+Math.sin(seed+i)*17);art+='<path d="M130 '+(y+22)+'Q'+(130+side*20)+' '+(y-6)+' '+x+' '+y+'" fill="none" stroke="#785442cc" stroke-width="1.5" stroke-linecap="round"/>'}
- leaves.slice(0,stage===0?4+detail:stage===1?10+detail*2:leaves.length).forEach(([x,y,angle],i)=>{art+='<g transform="translate('+x+' '+y+') rotate('+angle+')"><g class="'+(animated?'leaf-motion':'leaf-still')+'" style="--leaf-delay:-'+(i*.17)+'s"><path d="M0 0Q-15-18 0-29Q15-18 0 0Z" fill="'+(i%3===0?'#8fc29c':treeGreen)+'"/><path d="M0-3V-24" stroke="#ffffff40" stroke-width="1"/></g></g>'});
- if(stage>=3)fruit.forEach(([x,y],i)=>{if(stage===3||i>=(stage===4?2+detail:fruit.length)){art+='<g transform="translate('+x+' '+y+')">';for(let petal=0;petal<5;petal++)art+='<ellipse cx="0" cy="-4" rx="3" ry="5" fill="#f5927a" transform="rotate('+(petal*72)+')"/>';art+='<circle r="2" fill="#ffd680"/></g>'}});
- if(stage>=4)fruit.slice(0,stage===4?2+detail:fruit.length).forEach(([x,y])=>{art+='<g class="garden-fruit" transform="translate('+x+' '+y+')"><ellipse cx="0" cy="9" rx="10" ry="11" fill="#f03d40"/><path d="M-5 0-6-7-1-4 1-9 4-4 7-7 5 0Z" fill="#f03d40"/><ellipse cx="-3" cy="6" rx="2" ry="3.5" fill="#ffffff59"/></g>'});
- return '<svg viewBox="0 0 260 190" aria-hidden="true" focusable="false"><ellipse cx="130" cy="173" rx="47" ry="5" fill="#add6bf4d"/><g class="'+(animated?'tree-sway':'tree-still')+'"><g transform="translate(130 170) scale('+scale+') translate(-130 -170)">'+art+'</g></g></svg>';
+const treeFamilies=['Upright','Weeping','Twisted','Wide Canopy','Twin Trunks','Ancient Roots'];
+function treeFamily(number){return treeFamilies[Math.floor((Math.max(1,number)-1)/5)%6]}
+function treeDesign(number){
+ const n=Math.max(1,number),family=treeFamily(n),variant=(n-1)%5,seed=n;
+ let trunks=[],branches=[],roots=[];
+ const point=(x,y)=>({x,y});
+ const curve=(ax,ay,bx,by,cx,cy,dx,dy,width)=>({a:point(ax,ay),b:point(bx,by),c:point(cx,cy),d:point(dx,dy),width});
+ const at=(c,t)=>{const u=1-t,w0=u*u*u,w1=3*u*u*t,w2=3*u*t*t,w3=t*t*t;return point(w0*c.a.x+w1*c.b.x+w2*c.c.x+w3*c.d.x,w0*c.a.y+w1*c.b.y+w2*c.c.y+w3*c.d.y)};
+ const branch=(trunk,t,x,y)=>{const start=at(trunks[trunk],t),index=branches.length;x+=Math.sin(seed*2.17+index*1.7)*7;y+=Math.cos(seed*1.31+index*2.3)*6;const side=x<start.x?-1:1;return {a:start,b:point(start.x+side*20,start.y-18),c:point(x-side*20,y+12),d:point(x,y),width:3}};
+ if(family==='Upright'){
+  const lean=variant%2===0?0:22;trunks=[curve(150,210,140,150,156+lean,96,150+lean,28,9)];
+  for(const [t,x,y] of [[.3,88,145],[.42,208,125],[.53,80,95],[.66,215,78],[.77,105,49],[.9,190,32]])branches.push(branch(0,t,x+lean*t,y));
+ }else if(family==='Weeping'){
+  const lean=variant%2===0?0:27;trunks=[curve(150,210,130,153,142+lean,72,160+lean,36,12)];
+  for(let i=0;i<8;i++){const reach=48+(i%4)*20,start=at(trunks[0],.76+(i%3)*.08),sign=i<4?-1:1,x=155+lean+sign*reach,endY=136+(i*17)%48;branches.push(curve(start.x,start.y,start.x+sign*reach*.6,8,x,44,x,endY,2.4))}
+ }else if(family==='Twisted'){
+  const shift=variant%2===0?0:20;trunks=[curve(150,210,80,169,213,159,125,115,17),curve(125,115,62,90,203+shift,85,166+shift,31,13)];
+  for(const [i,t,x,y] of [[0,.85,48,104],[1,.3,58,63],[1,.53,95,22],[1,.65,229,62],[1,.8,249,96],[1,.9,209,25]])branches.push(branch(i,t,x,y));
+ }else if(family==='Wide Canopy'){
+  trunks=[curve(150,210,139,171,160,159,150,124,18)];
+  for(const [t,x,y] of [[.6,24,121],[.73,52,85],[.85,102,62],[1,145,51],[.9,200,61],[.76,251,88],[.55,278,119]])branches.push(branch(0,t,x,y));
+ }else if(family==='Twin Trunks'){
+  trunks=variant%2===0?[curve(150,210,139,159,102,123,79,70,13),curve(150,210,165,159,198,123,223,70,13)]:[curve(150,210,80,151,211,104,122,45,13),curve(150,210,219,151,89,104,183,45,13)];
+  for(const [i,t,x,y] of [[0,.48,37,124],[0,.72,36,64],[0,.87,82,26],[0,.96,124,50],[1,.48,263,124],[1,.72,264,64],[1,.87,220,26],[1,.96,175,50]])branches.push(branch(i,t,x,y));
+ }else{
+  trunks=[curve(150,205,101,167,178,143,135,108,30),curve(135,108,100,73,178,70,153,31,24)];
+  for(const [i,t,x,y] of [[0,.5,29,126],[0,.85,38,89],[1,.25,46,44],[1,.5,101,22],[1,.62,216,35],[1,.4,270,82],[0,.92,271,125]]){const c=branch(i,t,x,y);c.width=6;branches.push(c)}
+  for(let i=0;i<8;i++){const x=38+i*32,y=209+(i%3)*4;roots.push(curve(150,198,150+(x-150)*.35,207,x+12,201,x,y,5))}
+ }
+ const spread=.94+Math.sin(seed*1.37)*.045,lean=Math.sin(seed*.91)*.045,height=.96+Math.cos(seed*1.1)*.035;
+ const transform=p=>point(150+(p.x-150)*spread+(210-p.y)*lean,210-(210-p.y)*height);
+ const transformed=c=>({a:transform(c.a),b:transform(c.b),c:transform(c.c),d:transform(c.d),width:c.width});
+ trunks=trunks.map(transformed);branches=branches.map(transformed);roots=roots.map(transformed);
+ const leaves=[],fruit=[];
+ branches.forEach((limb,index)=>{
+  const samples=family==='Weeping'?[.42,.6,.78,.94]:[.46,.7,.93];
+  for(const t of samples){const p=at(limb,t),next=at(limb,Math.min(1,t+.02)),direction=Math.atan2(next.y-p.y,next.x-p.x)*180/Math.PI+90;
+   for(const side of [-1,1])leaves.push({point:p,angle:direction+side*(family==='Weeping'?25:45),size:(family==='Weeping'?17:21)+Math.sin(seed+index)*2,tone:(index+(side>0?1:0))%3});
+  }
+  const bud=at(limb,.78),p=point(bud.x,bud.y+7);if(!fruit.some(f=>Math.hypot(f.x-p.x,f.y-p.y)<20))fruit.push(p);
+ });
+ return {family,trunks,branches,roots,leaves,fruit,hollow:family==='Ancient Roots'?at(trunks[0],.37):null};
 }
-function gardenCard(){const garden=gardenInfo();return '<section class="garden-card" aria-label="Overall learning progress"><div class="garden-heading"><h2>Your progress</h2><button class="textbutton" data-orchard>View orchard</button></div><div class="garden-art">'+pomegranateTree(garden.stage,garden.treeNumber)+'</div><div class="garden-current">Tree '+garden.treeNumber+' · '+garden.title+'</div><div class="garden-stats"><div><strong>'+state.words.length+'</strong><span>Words saved</span></div><div><strong>'+garden.totalReviews+'</strong><span>Lifetime reviews</span></div></div><progress class="garden-progress" value="'+garden.fraction+'" max="1" aria-label="Progress for current tree"></progress><p>'+(garden.isComplete?'Tree '+garden.treeNumber+' complete! Your next review plants a new tree.':garden.treeReviews+' / '+garden.treeGoal+' reviews for this tree · Next growth in '+(garden.next-garden.totalReviews))+'</p></section>'}
+function pomegranateTree(stage,treeNumber=1,animated=true){
+ const art=treeDesign(treeNumber),scale=[.3,.48,.7,.88,1,1][stage];
+ const d=c=>`M${c.a.x} ${c.a.y}C${c.b.x} ${c.b.y} ${c.c.x} ${c.c.y} ${c.d.x} ${c.d.y}`;
+ const stroke=(c,color,width=c.width)=>`<path d="${d(c)}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
+ let svg='';if(stage>=2)svg+=art.roots.map(c=>stroke(c,'#7d4d33')).join('');
+ svg+=art.trunks.map(c=>stroke(c,'#7d4d33')+stroke(c,'#ffffff1f',c.width*.3)).join('');
+ svg+=art.branches.slice(0,stage===0?3:stage===1?5:art.branches.length).map(c=>stroke(c,'#7d4d33')).join('');
+ if(stage>=2&&art.hollow)svg+=`<ellipse cx="${art.hollow.x}" cy="${art.hollow.y}" rx="4" ry="9" fill="#45261a"/>`;
+ art.leaves.slice(0,stage===0?10:stage===1?24:art.leaves.length).forEach((leaf,i)=>{const {point:p,angle,size:s,tone}=leaf;svg+=`<g transform="translate(${p.x} ${p.y}) rotate(${angle})"><g class="${animated?'leaf-motion':'leaf-still'}" style="--leaf-delay:-${i*.17}s"><path d="M0 0Q${-s*.4} ${-s*.65} 0 ${-s}Q${s*.4} ${-s*.65} 0 0Z" fill="${tone===0?'#8cbd85':'#477a40'}"/></g></g>`});
+ if(stage>=3)art.fruit.forEach((p,i)=>{svg+=`<g transform="translate(${p.x} ${p.y})">`;if(stage>=4&&(stage===5||i%2===0)){svg+='<g class="garden-fruit"><ellipse cx="0" cy="9" rx="8" ry="9" fill="#f0433d"/><path d="M-5 2-6-4-1-2 1-6 4-2 6-4 5 2Z" fill="#f0433d"/><ellipse cx="-2.5" cy="6" rx="1.5" ry="3" fill="#ffffff59"/></g>'}else{for(let petal=0;petal<5;petal++)svg+=`<ellipse cx="0" cy="-3.5" rx="3" ry="4.5" fill="#faad87" transform="rotate(${petal*72})"/>`;svg+='<circle r="2" fill="#ffff00"/>'}svg+='</g>'});
+ return `<svg viewBox="0 0 300 230" aria-hidden="true" focusable="false"><ellipse cx="150" cy="212" rx="75" ry="6" fill="#add6bf4d"/><g class="${animated?'tree-sway':'tree-still'}"><g transform="translate(150 210) scale(${scale}) translate(-150 -210)">${svg}</g></g></svg>`;
+}
+function gardenCard(){const garden=gardenInfo();return '<section class="garden-card" aria-label="Overall learning progress"><div class="garden-heading"><h2>Your progress</h2><button class="textbutton" data-orchard>View orchard</button></div><div class="garden-art">'+pomegranateTree(garden.stage,garden.treeNumber)+'</div><div class="garden-current">Tree '+garden.treeNumber+' · '+treeFamily(garden.treeNumber)+' · '+garden.title+'</div><div class="garden-stats"><div><strong>'+state.words.length+'</strong><span>Words saved</span></div><div><strong>'+garden.totalReviews+'</strong><span>Lifetime reviews</span></div></div><progress class="garden-progress" value="'+garden.fraction+'" max="1" aria-label="Progress for current tree"></progress><p>'+(garden.isComplete?'Tree '+garden.treeNumber+' complete! Your next review plants a new tree.':garden.treeReviews+' / '+garden.treeGoal+' reviews for this tree · Next growth in '+(garden.next-garden.totalReviews))+'</p></section>'}
 let orchardPageIndex=0;
 function orchardPage(){
  const garden=gardenInfo(),pages=Math.max(1,Math.ceil(garden.treeNumber/12));orchardPageIndex=Math.max(0,Math.min(orchardPageIndex,pages-1));
- const start=orchardPageIndex*12+1,end=Math.min(start+11,garden.treeNumber);
- let cards='';for(let number=start;number<=end;number++){const complete=number<=garden.completedTrees;cards+='<article class="orchard-tile"><div class="orchard-art">'+pomegranateTree(complete?5:garden.stage,number,false)+'</div><h2>Tree '+number+'</h2><p>'+(complete?'Complete · '+treeGoal(number)+' reviews':garden.title+' · '+garden.treeReviews+'/'+garden.treeGoal)+'</p></article>'}
- return '<section class="page orchard-page"><button class="textbutton" data-nav="today">Back to Home</button>'+heading('Your endless orchard','Every tree stays yours')+'<p class="muted">Trees grown: '+garden.completedTrees+' · '+garden.totalReviews+' lifetime reviews</p><p class="muted">Each new tree asks for a little more practice and grows a richer design.</p><div class="orchard-grid">'+cards+'</div>'+(pages>1?'<div class="orchard-pager"><button class="secondary" data-orchard-page="-1" '+(orchardPageIndex===0?'disabled':'')+'>Previous</button><span>'+(orchardPageIndex+1)+' / '+pages+'</span><button class="secondary" data-orchard-page="1" '+(orchardPageIndex===pages-1?'disabled':'')+'>Next</button></div>':'')+'</section>';
+ const start=orchardPageIndex*12+1,end=Math.min(start+11,garden.treeNumber),cycle=Math.floor((garden.treeNumber-1)/30)+1;
+ const unlocks='<details class="family-unlocks"><summary>Family unlocks · Cycle '+cycle+'</summary>'+treeFamilies.map((name,i)=>{const first=(cycle-1)*30+i*5+1;return '<div><strong>'+name+'</strong><span>Trees '+first+'–'+(first+4)+' · From '+(treeEnd(first-1)+(first===1?0:1))+' lifetime reviews</span></div>'}).join('')+'</details>';
+ let cards='';for(let number=start;number<=end;number++){const complete=number<=garden.completedTrees;cards+='<article class="orchard-tile"><div class="orchard-art">'+pomegranateTree(complete?5:garden.stage,number,false)+'</div><h2>Tree '+number+' · '+treeFamily(number)+'</h2><p>'+(complete?'Complete · '+treeGoal(number)+' reviews':garden.title+' · '+garden.treeReviews+'/'+garden.treeGoal)+'</p></article>'}
+ return '<section class="page orchard-page"><button class="textbutton" data-nav="today">Back to Home</button>'+heading('Your endless orchard','Every tree stays yours')+'<p class="muted">Trees grown: '+garden.completedTrees+' · '+garden.totalReviews+' lifetime reviews</p><p class="muted">Five trees per family, each with its own shape. Later families need more reviews. After Ancient Roots, a new, harder cycle begins.</p>'+unlocks+'<div class="orchard-grid">'+cards+'</div>'+(pages>1?'<div class="orchard-pager"><button class="secondary" data-orchard-page="-1" '+(orchardPageIndex===0?'disabled':'')+'>Previous</button><span>'+(orchardPageIndex+1)+' / '+pages+'</span><button class="secondary" data-orchard-page="1" '+(orchardPageIndex===pages-1?'disabled':'')+'>Next</button></div>':'')+'</section>';
 }
 
 function todayPage(){const word=daily(),date=new Intl.DateTimeFormat('en',{month:'short',day:'numeric'}).format(new Date());return '<section class="page">'+heading(streakTitle(streakCount()),'A little learning, every day','<span class="date">'+date+'</span>')+'<div class="home-stack">'+(word?'<article class="daily"><div class="dayline">'+icon('sun')+' Today’s word</div><div class="spoken-word"><h2 class="english '+(word.english.length>11?'long':'')+'">'+esc(word.english)+'</h2>'+pronunciationButton(word)+'</div><div class="part">'+esc(word.part||'')+'</div><div class="arabic" lang="ar" dir="rtl">'+esc(word.arabic)+'</div><div class="example"><div class="eyebrow">In a sentence</div><p>'+sentence(word)+'</p></div></article>':'<article class="daily empty"><div class="empty-book">'+icon('book')+'</div><h2>Your first word starts here.</h2><p>You have 0 saved words.<br>Add a word you’d like to remember.</p><button class="primary" data-add>Add a word</button></article>')+gardenCard()+'</div></section>'}
