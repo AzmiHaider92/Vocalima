@@ -75,25 +75,59 @@ enum StorageError: LocalizedError {
 enum WordStorage {
     static let widgetKind = "VocalimaWidget"
 
-    static func fileURL(named filename: String = "words.json") throws -> URL {
+    // Sideloading tools may rename the App Group for the user's Apple account.
+    // The provisioning profile embedded in each signed bundle lists the groups
+    // that were actually granted. It is a plist inside a signed CMS envelope.
+    static func provisionedGroups(in profile: Data) -> [String] {
+        guard let start = profile.range(of: Data("<?xml".utf8)),
+              let end = profile.range(of: Data("</plist>".utf8), in: start.lowerBound..<profile.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(
+                  from: profile.subdata(in: start.lowerBound..<end.upperBound), format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any]
+        else { return [] }
+        return entitlements["com.apple.security.application-groups"] as? [String] ?? []
+    }
+
+    // Sorted, so the app and the widget choose the same group.
+    static func candidateGroups(configured: String, signed: [String], provisioned: [String]) -> [String] {
+        func related(_ group: String) -> Bool { group == configured || group.hasPrefix(configured + ".") }
+        let ordered = signed.filter(related).sorted() + [configured]
+            + provisioned.filter(related).sorted() + provisioned.sorted()
+        var seen = Set<String>()
+        return ordered.filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    private static let sharedContainer: URL? = {
         let configured = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String ?? ""
-        // AltStore writes the actual, account-specific groups into each signed
-        // bundle's ALTAppGroups key, including the WidgetKit extension.
-        let signedGroups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
-        let candidates = signedGroups.filter { $0 == configured || $0.hasPrefix(configured + ".") } + [configured]
-        for group in candidates where !group.isEmpty {
+        // AltStore also writes the granted groups into ALTAppGroups.
+        let signed = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
+        let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision")
+            .flatMap { try? Data(contentsOf: $0) } ?? Data()
+        for group in candidateGroups(configured: configured, signed: signed, provisioned: provisionedGroups(in: profile)) {
             if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                return container.appendingPathComponent(filename)
+                return container
             }
         }
-        // The main app must remain usable when sideloading strips App Groups.
+        return nil
+    }()
+
+    static func fileURL(named filename: String = "words.json") throws -> URL {
+        let manager = FileManager.default
         // Extensions cannot access the app's private container.
-        guard Bundle.main.bundleURL.pathExtension != "appex" else {
-            throw StorageError.appGroupUnavailable
+        if Bundle.main.bundleURL.pathExtension == "appex" {
+            guard let sharedContainer else { throw StorageError.appGroupUnavailable }
+            return sharedContainer.appendingPathComponent(filename)
         }
-        let directory = try FileManager.default.url(for: .applicationSupportDirectory,
-            in: .userDomainMask, appropriateFor: nil, create: true)
-        return directory.appendingPathComponent(filename)
+        // The main app must remain usable when sideloading strips App Groups.
+        let privateFile = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                          appropriateFor: nil, create: true).appendingPathComponent(filename)
+        guard let sharedContainer else { return privateFile }
+        let sharedFile = sharedContainer.appendingPathComponent(filename)
+        // Carry over anything saved privately before the group became available.
+        if !manager.fileExists(atPath: sharedFile.path), manager.fileExists(atPath: privateFile.path) {
+            try manager.copyItem(at: privateFile, to: sharedFile)
+        }
+        return sharedFile
     }
 
     static func load() throws -> WordCollection {

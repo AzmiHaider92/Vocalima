@@ -260,3 +260,17 @@ check(InterfaceLanguage.arabic.isArabic && !InterfaceLanguage.english.isArabic, 
 check(InterfaceLanguage.arabic.text("resilient") == "resilient", "Vocabulary remains unchanged")
 check(InterfaceLanguage.arabic.text("34 / 100 reviews for this tree · Next growth in 26") == "34 / 100 مراجعة لهذه الشجرة · النمو التالي بعد 26 مراجعة", "Review counters translate")
 print("Passed language migration, persistence, single-language labels and direction checks.")
+
+let configuredGroup = "group.com.azmi.vocalima"
+let grantedGroup = "group.TEAM123.com.azmi.vocalima"
+let profilePlist = try PropertyListSerialization.data(
+    fromPropertyList: ["Entitlements": ["com.apple.security.application-groups": [grantedGroup]]], format: .xml, options: 0)
+let signedProfile = Data([0x30, 0x82, 0x00, 0xff]) + profilePlist + Data([0x00, 0xa0, 0xff])
+check(WordStorage.provisionedGroups(in: signedProfile) == [grantedGroup], "Read renamed group from a signed profile")
+check(WordStorage.provisionedGroups(in: Data()).isEmpty, "Missing profile grants no groups")
+check(WordStorage.provisionedGroups(in: Data("<?xml broken".utf8)).isEmpty, "Damaged profile grants no groups")
+check(WordStorage.candidateGroups(configured: configuredGroup, signed: [], provisioned: [grantedGroup])
+    == [configuredGroup, grantedGroup], "Configured group is tried before a renamed one")
+check(WordStorage.candidateGroups(configured: configuredGroup, signed: [configuredGroup + ".T"], provisioned: [configuredGroup + ".T"])
+    == [configuredGroup + ".T", configuredGroup], "AltStore group stays first without duplicates")
+print("Passed App Group discovery checks.")
