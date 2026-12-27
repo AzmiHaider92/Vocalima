@@ -350,7 +350,7 @@ struct VocabularyQuizView: View {
             } else {
                 BilingualText("\(min(store.learning.quizCount, store.learning.dueCount(words: store.collection.words))) words ready · \(store.learning.dueCount(words: store.collection.words)) due or new")
                     .foregroundStyle(.secondary)
-                BilingualText("Reveal the answer, then tell us how well you remembered it. We’ll plan when to show it again.")
+                BilingualText("Choose the Arabic meaning. We’ll plan when to show each word again.")
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
                 BilingualButton(store.learning.dueCount(words: store.collection.words) == 0 ? "Practice again" : "Start quiz") { store.startQuiz(allowEarlyPractice: store.learning.dueCount(words: store.collection.words) == 0) }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(store.widgetSettings.textColor)
                 BilingualText(store.learning.dueCount(words: store.collection.words) == 0 ? "You’re all caught up. Extra practice is optional." : "Change quiz length in Settings.").font(.footnote).foregroundStyle(.secondary)
@@ -367,6 +367,12 @@ struct QuizQuestionCard: View {
     let word: Word
     let session: QuizSession
 
+    private func state(of choice: String) -> QuizChoiceButton.Mark {
+        guard let chosen = session.chosen else { return .open }
+        if choice == word.arabic { return .correct }
+        return choice == chosen ? .wrong : .other
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             Label { BilingualText("Your word") } icon: { Image(systemName: "questionmark.circle") }.font(.caption.weight(.semibold))
@@ -377,42 +383,73 @@ struct QuizQuestionCard: View {
                 PronunciationButton(word: word.english)
             }.environment(\.layoutDirection, .leftToRight)
             if !word.partOfSpeech.isEmpty { BilingualText(word.partOfSpeech).font(.caption.italic()).foregroundStyle(.secondary) }
-            Divider()
-            if session.hintShown {
-                BilingualText("IN A SENTENCE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                BilingualText(word.example.isEmpty ? "No sentence saved for this word." : word.example).lineSpacing(6).environment(\.interfaceLanguage, word.example.isEmpty ? store.widgetSettings.language : .english)
-            } else {
+            VStack(spacing: 10) {
+                ForEach(session.choices ?? [], id: \.self) { choice in
+                    QuizChoiceButton(text: choice, state: state(of: choice)) { store.chooseQuizAnswer(choice, word: word) }
+                }
+            }
+            if let rating = session.rating(for: word) {
+                VStack(alignment: .leading, spacing: 4) {
+                    BilingualText(rating.remembered ? "Correct!" : "Not quite.").font(.headline)
+                        .foregroundStyle(rating.remembered ? Color.green : Color.red)
+                    BilingualText("Next review · \(WordReview.scheduled(after: store.learning.reviews[word.id.uuidString], rating: rating, at: .now).intervalLabel)")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                BilingualButton(session.results.count + 1 == session.wordIDs.count ? "See results" : "Next word") { store.finishQuizQuestion(word: word) }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
+            } else if !session.hintShown && !word.example.isEmpty {
                 BilingualButton("Show hint", systemImage: "lightbulb") { store.showQuizHint() }
                     .buttonStyle(.bordered).controlSize(.large)
             }
-            if session.answerShown {
-                BilingualText("ARABIC MEANING").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                Text(word.arabic).font(.title2).environment(\.layoutDirection, .rightToLeft).frame(maxWidth: .infinity, alignment: .trailing).environment(\.layoutDirection, .leftToRight)
-                    .environment(\.locale, Locale(identifier: "ar"))
+            if (session.hintShown || session.chosen != nil) && !word.example.isEmpty {
                 Divider()
-                BilingualText("How well did you remember?").font(.headline)
-                HStack(spacing: 8) {
-                    ForEach(ReviewRating.allCases, id: \.self) { rating in
-                        Button { store.rateQuiz(rating, word: word) } label: {
-                            VStack(spacing: 6) {
-                                BilingualText(rating.title).font(.subheadline.weight(.semibold))
-                                BilingualText(WordReview.scheduled(after: store.learning.reviews[word.id.uuidString], rating: rating, at: .now).intervalLabel)
-                                    .font(.caption)
-                            }.frame(maxWidth: .infinity).padding(.vertical, 13)
-                                .foregroundStyle(store.widgetSettings.appAccentColor)
-                                .background(store.widgetSettings.appAccentColor.opacity(rating == .easy ? 0.18 : 0.08), in: RoundedRectangle(cornerRadius: 14))
-                        }.buttonStyle(.plain)
-                    }
-                }
-                BilingualText("Hard and Easy count as remembered. Forgot comes back sooner.").font(.caption).foregroundStyle(.secondary)
-            } else {
-                BilingualButton("Show answer") { store.showQuizAnswer() }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                    .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
+                BilingualText("IN A SENTENCE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                BilingualText(word.example).lineSpacing(6).environment(\.interfaceLanguage, .english)
             }
         }
         .padding(24).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 26))
+        .sensoryFeedback(trigger: session.chosen) { _, chosen in chosen.map { $0 == word.arabic ? .success : .error } }
+    }
+}
+
+struct QuizChoiceButton: View {
+    enum Mark { case open, correct, wrong, other }
+    @Environment(\.interfaceLanguage) private var language
+    @EnvironmentObject private var store: WordStore
+    let text: String
+    let state: Mark
+    let action: () -> Void
+
+    private var colour: Color {
+        switch state {
+        case .correct: return .green
+        case .wrong: return .red
+        case .open, .other: return store.widgetSettings.appAccentColor
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Text(text).font(.title3).multilineTextAlignment(.leading)
+                    .environment(\.locale, Locale(identifier: "ar"))
+                    .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                if state == .correct { Image(systemName: "checkmark.circle.fill").foregroundStyle(colour) }
+                if state == .wrong { Image(systemName: "xmark.circle.fill").foregroundStyle(colour) }
+            }
+            .environment(\.layoutDirection, .rightToLeft)
+            .padding(.horizontal, 16).padding(.vertical, 14).frame(maxWidth: .infinity, minHeight: 54)
+            .foregroundStyle(Color.primary)
+            .background(colour.opacity(state == .correct || state == .wrong ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 14))
+            .overlay { if state == .correct || state == .wrong { RoundedRectangle(cornerRadius: 14).stroke(colour, lineWidth: 1.5) } }
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .opacity(state == .other ? 0.5 : 1)
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(state == .open)
+        .accessibilityValue(state == .correct ? language.text("Correct answer") : state == .wrong ? language.text("Your answer") : "")
     }
 }
 
@@ -431,16 +468,15 @@ struct QuizResultsView: View {
             }.scaleEffect(appeared || reduceMotion ? 1 : 0.5)
             VStack(spacing: 10) {
                 BilingualText("Quiz complete!").font(.largeTitle.weight(.bold))
-                BilingualText(session.score == 100 ? "You remembered every word. Beautiful work!" : "Every review is a step forward. Well done!")
+                BilingualText(session.score == 100 ? "You got every word right. Beautiful work!" : "Every review is a step forward. Well done!")
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             VStack(spacing: 6) {
                 BilingualText("\(session.score)%").font(.system(size: 70, weight: .bold, design: .rounded)).foregroundStyle(store.widgetSettings.appAccentColor)
-                BilingualText("\(session.remembered) of \(session.results.count) remembered").font(.headline)
-                BilingualText("Based on your own ratings").font(.caption).foregroundStyle(.secondary)
+                BilingualText("\(session.remembered) of \(session.results.count) correct").font(.headline)
             }
             HStack(spacing: 10) {
-                ForEach(ReviewRating.allCases, id: \.self) { rating in
+                ForEach([ReviewRating.easy, .hard, .forgot], id: \.self) { rating in
                     VStack(spacing: 8) {
                         BilingualText("\(session.count(rating))").font(.title2.bold())
                         BilingualText(rating.title).font(.subheadline)

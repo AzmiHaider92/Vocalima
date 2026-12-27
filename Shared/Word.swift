@@ -173,7 +173,13 @@ struct WidgetSettings: Codable, Equatable {
 
 enum ReviewRating: String, Codable, CaseIterable {
     case forgot, hard, easy
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .forgot: return "Missed"
+        case .hard: return "With hint"
+        case .easy: return "Correct"
+        }
+    }
     var remembered: Bool { self != .forgot }
 }
 
@@ -206,36 +212,105 @@ struct QuizResult: Codable, Equatable {
     let rating: ReviewRating
 }
 
+// Builds the answers for a multiple choice question.
+enum QuizChoices {
+    static let count = 4
+
+    // Fills the remaining places while the saved list is still short.
+    static let fallback: [(arabic: String, partOfSpeech: String)] = [
+        ("مدينة", "noun"), ("ذاكرة", "noun"), ("مفتاح", "noun"), ("رحلة", "noun"), ("نافذة", "noun"), ("صداقة", "noun"),
+        ("يكتب", "verb"), ("ينتظر", "verb"), ("يساعد", "verb"), ("يبني", "verb"), ("يختار", "verb"), ("يسافر", "verb"),
+        ("سريع", "adjective"), ("ثقيل", "adjective"), ("غامض", "adjective"), ("كريم", "adjective"), ("ضيّق", "adjective"), ("بارد", "adjective"),
+        ("غالبًا", "adverb"), ("ببطء", "adverb"), ("فجأة", "adverb"), ("هنا", "adverb"), ("بعناية", "adverb"), ("أمس", "adverb")
+    ]
+
+    // Individual senses, without vowel marks, so spelling variants still match.
+    static func senses(_ arabic: String) -> Set<String> {
+        let plain = String(String.UnicodeScalarView(arabic.unicodeScalars.filter {
+            !(0x064B...0x0652).contains($0.value) && $0.value != 0x0640
+        }))
+        return Set(plain.components(separatedBy: CharacterSet(charactersIn: "؛،;,/\n"))
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty })
+    }
+
+    // Always contains the word's own meaning. An answer that shares a sense
+    // with one already chosen is left out, so only one answer is correct.
+    static func make(for word: Word, words: [Word]) -> [String] {
+        let part = word.partOfSpeech.lowercased()
+        let saved = words.filter { $0.id != word.id }.map { (arabic: $0.arabic, partOfSpeech: $0.partOfSpeech.lowercased()) }.shuffled()
+        let spare = fallback.shuffled()
+        func same(_ item: (arabic: String, partOfSpeech: String)) -> Bool { !part.isEmpty && item.partOfSpeech == part }
+        // Matching parts of speech first, so grammar does not give the answer away.
+        let candidates = saved.filter(same) + saved.filter { !same($0) } + spare.filter(same) + spare.filter { !same($0) }
+        var choices = [word.arabic]
+        var used = senses(word.arabic)
+        for candidate in candidates where choices.count < count {
+            let meaning = senses(candidate.arabic)
+            guard !meaning.isEmpty, used.isDisjoint(with: meaning) else { continue }
+            choices.append(candidate.arabic)
+            used.formUnion(meaning)
+        }
+        return choices.shuffled()
+    }
+}
+
 struct QuizSession: Codable, Equatable {
     var id = UUID()
     private(set) var wordIDs: [UUID]
     private(set) var results: [QuizResult] = []
     private(set) var hintShown = false
-    private(set) var answerShown = false
+    // Optional so a quiz saved by an older version still decodes.
+    private(set) var choices: [String]?
+    private(set) var chosen: String?
+
+    init(wordIDs: [UUID]) { self.wordIDs = wordIDs }
 
     var wordID: UUID? { results.count < wordIDs.count ? wordIDs[results.count] : nil }
     var isComplete: Bool { !wordIDs.isEmpty && results.count == wordIDs.count }
     var remembered: Int { results.filter { $0.rating.remembered }.count }
     var score: Int { results.isEmpty ? 0 : Int((Double(remembered) / Double(results.count) * 100).rounded()) }
     func count(_ rating: ReviewRating) -> Int { results.filter { $0.rating == rating }.count }
-    mutating func showHint() { if wordID != nil { hintShown = true } }
-    mutating func showAnswer() { if wordID != nil { answerShown = true } }
+    mutating func showHint() { if wordID != nil, chosen == nil { hintShown = true } }
 
+    // Keeps the same answers in the same order until the question changes.
+    mutating func prepareQuestion(words: [Word]) {
+        guard let word = words.first(where: { $0.id == wordID }) else { return }
+        if choices?.contains(word.arabic) == true { return }
+        choices = QuizChoices.make(for: word, words: words)
+        chosen = nil
+    }
+
+    // Only the first answer to a question counts.
     @discardableResult
-    mutating func rate(_ rating: ReviewRating, word: Word) -> Bool {
-        guard answerShown, wordID == word.id, !isComplete else { return false }
-        results.append(QuizResult(wordID: word.id, english: word.english, rating: rating))
-        hintShown = false
-        answerShown = false
+    mutating func choose(_ choice: String, word: Word) -> Bool {
+        guard chosen == nil, wordID == word.id, choices?.contains(choice) == true else { return false }
+        chosen = choice
         return true
     }
+
+    // Wrong is Forgot, right with the hint is Hard, right without it is Easy.
+    func rating(for word: Word) -> ReviewRating? {
+        guard let chosen, wordID == word.id else { return nil }
+        if chosen != word.arabic { return .forgot }
+        return hintShown ? .hard : .easy
+    }
+
+    mutating func recordAnswer(word: Word) -> ReviewRating? {
+        guard let rating = rating(for: word) else { return nil }
+        results.append(QuizResult(wordID: word.id, english: word.english, rating: rating))
+        resetQuestion()
+        return rating
+    }
+
+    private mutating func resetQuestion() { hintShown = false; choices = nil; chosen = nil }
 
     mutating func reconcile(words: [Word]) {
         let previousID = wordID
         let available = Set(words.map(\.id))
         let answered = Set(results.map(\.wordID))
         wordIDs.removeAll { !available.contains($0) && !answered.contains($0) }
-        if previousID != wordID { hintShown = false; answerShown = false }
+        if previousID != wordID { resetQuestion() }
+        prepareQuestion(words: words)
     }
 }
 
@@ -327,11 +402,13 @@ struct LearningState: Codable, Equatable {
         }
         let ids = Array(ordered.prefix(min(50, max(1, quizCount)))).map(\.id)
         session = ids.isEmpty ? nil : QuizSession(wordIDs: ids)
+        session?.prepareQuestion(words: words)
     }
 
     @discardableResult
-    mutating func rate(_ rating: ReviewRating, word: Word, at now: Date = Date(), calendar: Calendar = .current) -> Bool {
-        guard session?.rate(rating, word: word) == true else { return false }
+    mutating func finishQuestion(word: Word, words: [Word], at now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard let rating = session?.recordAnswer(word: word) else { return false }
+        session?.prepareQuestion(words: words)
         var growth = currentGarden
         growth.totalReviews += 1
         garden = growth
@@ -576,7 +653,6 @@ enum ArabicCopy {
         "Build a lasting vocabulary": "مفردات تبقى معك",
         "A lasting word starts here.": "تعلّم كلمة تبقى معك.",
         "Add a word to your list, then come back to practise.": "أضف كلمة إلى قائمتك، ثم عُد للتدرّب.",
-        "Reveal the answer, then tell us how well you remembered it. We’ll plan when to show it again.": "اكشف الإجابة وقيّم تذكّرك للكلمة، لنحدّد موعد مراجعتها.",
         "Practice again": "تدرّب مجددًا",
         "Start quiz": "ابدأ الاختبار",
         "Another quiz": "اختبار آخر",
@@ -584,16 +660,20 @@ enum ArabicCopy {
         "Change quiz length in Settings.": "غيّر عدد الكلمات من الإعدادات.",
         "No sentence saved for this word.": "لا توجد جملة محفوظة لهذه الكلمة.",
         "Show hint": "إظهار تلميح",
-        "Show answer": "إظهار الإجابة",
-        "How well did you remember?": "كيف كان تذكّرك للكلمة؟",
-        "Forgot": "نسيت",
-        "Hard": "صعب",
-        "Easy": "سهل",
-        "Hard and Easy count as remembered. Forgot comes back sooner.": "«صعب» و«سهل» يُحسبان كتذكّر. «نسيت» يعيد الكلمة قريبًا.",
+        "Choose the Arabic meaning. We’ll plan when to show each word again.": "اختر المعنى بالعربية، وسنحدّد موعد مراجعة كل كلمة.",
+        "Correct!": "إجابة صحيحة!",
+        "Not quite.": "ليست الإجابة الصحيحة.",
+        "Next review": "المراجعة التالية",
+        "Next word": "الكلمة التالية",
+        "See results": "عرض النتيجة",
+        "Correct": "صحيحة",
+        "With hint": "مع تلميح",
+        "Missed": "خاطئة",
+        "Correct answer": "الإجابة الصحيحة",
+        "Your answer": "إجابتك",
         "Quiz complete!": "أكملت الاختبار!",
-        "You remembered every word. Beautiful work!": "تذكّرت كل الكلمات. أحسنت!",
+        "You got every word right. Beautiful work!": "أجبت عن كل الكلمات بشكل صحيح. أحسنت!",
         "Every review is a step forward. Well done!": "كل مراجعة خطوة إلى الأمام. أحسنت!",
-        "Based on your own ratings": "بناءً على تقييمك لتذكّرك",
         "Your review schedule is saved. Difficult words return sooner; familiar ones get more space.": "حُفظ جدول مراجعاتك. تعود الكلمات الصعبة أقرب، وتتباعد مراجعات الكلمات المألوفة.",
         "A little stronger, every day": "تتقدّم قليلًا كل يوم",
         "Words saved": "الكلمات المحفوظة",
@@ -741,7 +821,6 @@ enum ArabicCopy {
         "BUILD A LASTING VOCABULARY": "مفردات تبقى معك",
         "A LASTING WORD STARTS HERE.": "تعلّم كلمة تبقى معك.",
         "ADD A WORD TO YOUR LIST, THEN COME BACK TO PRACTISE.": "أضف كلمة إلى قائمتك، ثم عُد للتدرّب.",
-        "REVEAL THE ANSWER, THEN TELL US HOW WELL YOU REMEMBERED IT. WE’LL PLAN WHEN TO SHOW IT AGAIN.": "اكشف الإجابة وقيّم تذكّرك للكلمة، لنحدّد موعد مراجعتها.",
         "PRACTICE AGAIN": "تدرّب مجددًا",
         "START QUIZ": "ابدأ الاختبار",
         "ANOTHER QUIZ": "اختبار آخر",
@@ -749,16 +828,8 @@ enum ArabicCopy {
         "CHANGE QUIZ LENGTH IN SETTINGS.": "غيّر عدد الكلمات من الإعدادات.",
         "NO SENTENCE SAVED FOR THIS WORD.": "لا توجد جملة محفوظة لهذه الكلمة.",
         "SHOW HINT": "إظهار تلميح",
-        "SHOW ANSWER": "إظهار الإجابة",
-        "HOW WELL DID YOU REMEMBER?": "كيف كان تذكّرك للكلمة؟",
-        "FORGOT": "نسيت",
-        "HARD": "صعب",
-        "EASY": "سهل",
-        "HARD AND EASY COUNT AS REMEMBERED. FORGOT COMES BACK SOONER.": "«صعب» و«سهل» يُحسبان كتذكّر. «نسيت» يعيد الكلمة قريبًا.",
         "QUIZ COMPLETE!": "أكملت الاختبار!",
-        "YOU REMEMBERED EVERY WORD. BEAUTIFUL WORK!": "تذكّرت كل الكلمات. أحسنت!",
         "EVERY REVIEW IS A STEP FORWARD. WELL DONE!": "كل مراجعة خطوة إلى الأمام. أحسنت!",
-        "BASED ON YOUR OWN RATINGS": "بناءً على تقييمك لتذكّرك",
         "YOUR REVIEW SCHEDULE IS SAVED. DIFFICULT WORDS RETURN SOONER; FAMILIAR ONES GET MORE SPACE.": "حُفظ جدول مراجعاتك. تعود الكلمات الصعبة أقرب، وتتباعد مراجعات الكلمات المألوفة.",
         "A LITTLE STRONGER, EVERY DAY": "تتقدّم قليلًا كل يوم",
         "WORDS SAVED": "الكلمات المحفوظة",
@@ -861,7 +932,7 @@ enum ArabicCopy {
         ("^(\\d+) saved words$", "الكلمات المحفوظة: $1"),
         ("^(\\d+) saved$", "محفوظة: $1"),
         ("^Words per quiz: (\\d+)$", "عدد كلمات الاختبار: $1"),
-        ("^(\\d+) of (\\d+) remembered$", "تذكّرت $1 من $2"),
+        ("^(\\d+) of (\\d+) correct$", "$1 من $2 صحيحة"),
         ("^(\\d+) of (\\d+)$", "$1 من $2"),
         ("^(\\d+) words ready$", "$1 كلمات جاهزة"),
         ("^(\\d+) due or new$", "$1 للمراجعة أو جديدة"),

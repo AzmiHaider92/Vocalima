@@ -14,6 +14,14 @@ func check(_ value: @autoclosure () -> Bool, _ message: String) {
     precondition(value(), message)
 }
 
+// Answers the current question so that it earns the given rating.
+func answer(_ state: inout LearningState, _ word: Word, _ rating: ReviewRating, at now: Date) -> Bool {
+    if rating == .hard { state.session?.showHint() }
+    guard let choice = state.session?.choices?.first(where: { ($0 == word.arabic) == rating.remembered }) else { return false }
+    state.session?.choose(choice, word: word)
+    return state.finishQuestion(word: word, words: [a, b, c], at: now, calendar: calendar)
+}
+
 let a = word("calm"), b = word("curious"), c = word("resilient")
 var list = WordCollection(words: [a, b, c], anchor: date(2027, 3, 13))
 check(list.word(for: date(2027, 3, 13), calendar: calendar)?.id == a.id, "First day")
@@ -82,15 +90,23 @@ learning.start(words: [a, b, c], at: reviewTime)
 check(learning.session?.wordIDs == [a.id, b.id], "Due then new words precede future reviews")
 check(Set(learning.session!.wordIDs).count == 2, "Quiz uses distinct words")
 check(learning.dueCount(words: [a, b, c], at: reviewTime) == 2, "Due/new count")
-check(!learning.rate(.easy, word: a, at: reviewTime), "Cannot rate before revealing the answer")
+check(!learning.finishQuestion(word: a, words: [a, b, c], at: reviewTime), "Cannot continue before answering")
+check(learning.session!.choices!.count == 4 && learning.session!.choices!.filter { $0 == a.arabic }.count == 1, "Four answers with one correct")
+let firstChoices = learning.session!.choices!
 learning.session?.showHint()
-check(learning.session!.hintShown && !learning.session!.answerShown, "Hint remains independent")
-learning.session?.showAnswer()
-check(learning.rate(.forgot, word: a, at: reviewTime), "First rating accepted")
-check(!learning.rate(.easy, word: a, at: reviewTime), "Duplicate tap cannot grade the next word")
-check(learning.session?.wordID == b.id && !learning.session!.answerShown && !learning.session!.hintShown, "Next question resets reveals")
-learning.session?.showAnswer()
-check(learning.rate(.hard, word: b, at: reviewTime), "Second rating accepted")
+learning.reconcile(words: [a, b, c])
+check(learning.session!.hintShown && learning.session!.chosen == nil && learning.session!.choices! == firstChoices, "Hint and reload keep the same answers")
+check(learning.session?.choose("not an answer", word: a) == false, "Unknown answers are ignored")
+let wrongChoice = firstChoices.first { $0 != a.arabic }!
+check(learning.session?.choose(wrongChoice, word: a) == true, "First answer accepted")
+check(learning.session?.choose(a.arabic, word: a) == false && learning.session?.rating(for: a) == .forgot, "A wrong answer cannot be changed")
+let answeredState = try JSONDecoder().decode(LearningState.self, from: JSONEncoder().encode(learning))
+check(answeredState == learning, "An answered question survives closing the app")
+check(learning.finishQuestion(word: a, words: [a, b, c], at: reviewTime), "Next word accepted")
+check(learning.reviews[a.id.uuidString]?.rating == .forgot, "Wrong answer schedules an early review")
+check(!learning.finishQuestion(word: a, words: [a, b, c], at: reviewTime), "Duplicate tap cannot grade the next word")
+check(learning.session?.wordID == b.id && learning.session!.chosen == nil && !learning.session!.hintShown && learning.session!.choices!.contains(b.arabic), "Next question starts fresh")
+check(answer(&learning, b, .hard, at: reviewTime), "Correct answer with hint accepted")
 check(learning.session!.isComplete && learning.session!.score == 50 && learning.session!.remembered == 1, "Finite quiz and honest score")
 check(learning.session!.count(.forgot) == 1 && learning.session!.count(.hard) == 1, "Rating breakdown")
 let restoredLearning = try JSONDecoder().decode(LearningState.self, from: JSONEncoder().encode(learning))
@@ -98,8 +114,8 @@ check(restoredLearning == learning, "Schedule, preference and completed results 
 learning.quizCount = 50
 learning.start(words: [a], at: reviewTime, allowEarlyPractice: true)
 check(learning.session!.wordIDs == [a.id], "Count is capped by available words")
-learning.session?.showAnswer()
-learning.rate(.easy, word: a, at: reviewTime)
+check(answer(&learning, a, .easy, at: reviewTime), "One saved word still gets a full question")
+check(learning.reviews[a.id.uuidString]?.rating == .easy, "Correct answer without hint earns the longest interval")
 check(learning.session!.score == 100 && learning.session!.isComplete, "Single-word quiz completes")
 learning.start(words: [a, b, c], at: reviewTime, allowEarlyPractice: true)
 let currentID = learning.session!.wordID!
@@ -110,7 +126,31 @@ check(learning.session == nil && learning.reviews.isEmpty, "Deleting all words c
 learning.quizCount = 1000
 learning.reconcile(words: [])
 check(learning.quizCount == 50, "Restored quiz count is bounded")
-print("Passed spaced repetition, DST, due priority, quiz counts, independent reveals, duplicate-tap protection, scoring, persistence and deletion checks.")
+let adjective = Word(english: "serene", arabic: "هادِئ؛ مطمئن", example: "", partOfSpeech: "adjective")
+let synonym = Word(english: "quiet", arabic: "هادئ", example: "", partOfSpeech: "adjective")
+let sameKind = (1...3).map { Word(english: "w\($0)", arabic: "معنى \($0)", example: "", partOfSpeech: "Adjective") }
+let otherKind = (1...3).map { Word(english: "v\($0)", arabic: "فعل \($0)", example: "", partOfSpeech: "verb") }
+for _ in 0..<50 {
+    let choices = QuizChoices.make(for: adjective, words: [adjective, synonym] + otherKind + sameKind)
+    check(Set(choices) == Set([adjective.arabic] + sameKind.map(\.arabic)), "Same part of speech is preferred and synonyms are never offered")
+    let short = QuizChoices.make(for: adjective, words: [adjective, synonym])
+    check(Set(short).count == 4 && !short.contains(synonym.arabic), "Short lists are filled with other meanings")
+}
+var editedQuiz = LearningState()
+editedQuiz.start(words: [a], at: reviewTime)
+var editedWord = a
+editedWord.arabic = "معنى جديد"
+editedQuiz.reconcile(words: [editedWord])
+check(editedQuiz.session!.choices!.contains(editedWord.arabic) && editedQuiz.session!.chosen == nil, "Editing the current word refreshes its answers")
+var olderQuiz = try JSONSerialization.jsonObject(with: JSONEncoder().encode(editedQuiz)) as! [String: Any]
+var olderSession = olderQuiz["session"] as! [String: Any]
+olderSession["choices"] = nil
+olderSession["answerShown"] = true
+olderQuiz["session"] = olderSession
+var upgradedQuiz = try JSONDecoder().decode(LearningState.self, from: JSONSerialization.data(withJSONObject: olderQuiz))
+upgradedQuiz.reconcile(words: [editedWord])
+check(upgradedQuiz.session!.choices!.count == 4 && upgradedQuiz.session!.chosen == nil, "A quiz started in an older version continues as multiple choice")
+print("Passed multiple choice answers, spaced repetition, DST, due priority, quiz counts, independent reveals, duplicate-tap protection, scoring, persistence and deletion checks.")
 
 var dueOnly = LearningState()
 dueOnly.reviews[a.id.uuidString] = easyReview
@@ -149,12 +189,10 @@ var streakQuiz = LearningState()
 streakQuiz.quizCount = 2
 streakQuiz.start(words: [a, b], at: reviewTime)
 let firstStreakWord = [a, b].first { $0.id == streakQuiz.session!.wordID }!
-streakQuiz.session?.showAnswer()
-streakQuiz.rate(.forgot, word: firstStreakWord, at: reviewTime, calendar: calendar)
+check(answer(&streakQuiz, firstStreakWord, .forgot, at: reviewTime), "Answer accepted")
 check(streakQuiz.currentStreak(at: reviewTime, calendar: calendar) == 0, "Partial quiz does not count")
 let lastStreakWord = [a, b].first { $0.id == streakQuiz.session!.wordID }!
-streakQuiz.session?.showAnswer()
-streakQuiz.rate(.forgot, word: lastStreakWord, at: reviewTime, calendar: calendar)
+check(answer(&streakQuiz, lastStreakWord, .forgot, at: reviewTime), "Answer accepted")
 check(streakQuiz.currentStreak(at: reviewTime, calendar: calendar) == 1, "Completed quiz counts regardless of score")
 let savedStreak = try JSONDecoder().decode(LearningState.self, from: JSONEncoder().encode(streakQuiz))
 check(savedStreak == streakQuiz, "Streak and review progress persist together")
@@ -170,11 +208,10 @@ check(growthState.currentGarden.totalReviews == 0 && growthState.currentGarden.s
 growthState.reviews[a.id.uuidString] = WordReview(due: reviewTime, intervalDays: 1, rating: .hard, reviewCount: 4)
 check(growthState.currentGarden.totalReviews == 4, "Existing review counts seed growth")
 growthState.start(words: [a], at: reviewTime)
-check(!growthState.rate(.easy, word: a, at: reviewTime) && growthState.currentGarden.totalReviews == 4, "Invalid ratings do not grow tree")
-growthState.session?.showAnswer()
-growthState.rate(.easy, word: a, at: reviewTime)
+check(!growthState.finishQuestion(word: a, words: [a], at: reviewTime) && growthState.currentGarden.totalReviews == 4, "Unanswered questions do not grow tree")
+check(answer(&growthState, a, .easy, at: reviewTime), "Answer accepted")
 check(growthState.currentGarden.totalReviews == 5 && growthState.currentGarden.stage == 1, "One accepted review advances one milestone without double counting migration")
-check(!growthState.rate(.easy, word: a, at: reviewTime) && growthState.currentGarden.totalReviews == 5, "Duplicate taps cannot inflate garden")
+check(!growthState.finishQuestion(word: a, words: [a], at: reviewTime) && growthState.currentGarden.totalReviews == 5, "Duplicate taps cannot inflate garden")
 growthState.reconcile(words: [])
 check(growthState.currentGarden.totalReviews == 5, "Deleting words preserves lifetime growth")
 check(growthState.currentStreak(at: reviewTime.addingTimeInterval(86400 * 3), calendar: calendar) == 0 && growthState.currentGarden.stage == 1, "Missed study days do not shrink tree")
@@ -234,12 +271,12 @@ check(GardenProgress(totalReviews: 25000).cycle == 2, "Progress continues beyond
 print("Passed family order, unlock boundaries, endless cycles, stable distinct geometry and progress preservation checks.")
 
 check(ArabicCopy.translation("Today’s word") == "كلمة اليوم", "Daily heading has Arabic label")
-for label in ["Home","My words","Quiz","Settings","Your progress","View orchard","Show hint","Show answer","Forgot","Hard","Easy","Quiz complete!","Save","Cancel","Widget size","Style colour","Words saved","Lifetime reviews"] {
+for label in ["Home","My words","Quiz","Settings","Your progress","View orchard","Show hint","Correct!","Not quite.","Next word","See results","Correct","With hint","Missed","Quiz complete!","Save","Cancel","Widget size","Style colour","Words saved","Lifetime reviews"] {
     check(ArabicCopy.translation(label) != nil, "Main controls have Arabic copy")
 }
 check(ArabicCopy.translation("Tree 26 · Ancient Roots · In bloom") == "الشجرة 26 · عتيقة الجذور · مزهرة", "Tree families and stages translate together")
 check(ArabicCopy.translation("5 / 100 reviews for this tree · Next growth in 10") == "5 / 100 مراجعة لهذه الشجرة · النمو التالي بعد 10 مراجعة", "Review progress translates without changing numbers")
-check(ArabicCopy.translation("2 of 5 remembered") == "تذكّرت 2 من 5", "Quiz result translation preserves counts")
+check(ArabicCopy.translation("2 of 5 correct") == "2 من 5 صحيحة", "Quiz result translation preserves counts")
 check(ArabicCopy.translation("Streak: 1 day") == "المواظبة: يوم واحد", "Streak singular is Arabic")
 check(ArabicCopy.translation("Streak: 2 days") == "المواظبة: يومان", "Streak dual is Arabic")
 check(ArabicCopy.translation("resilient") == nil && ArabicCopy.translation("She stayed resilient during a difficult year.") == nil, "Vocabulary is not UI copy")

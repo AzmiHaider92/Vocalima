@@ -90,7 +90,7 @@ After opening in Xcode, also verify: initial empty widget, adding the first word
 
 ## Quiz and widget updates
 
-Quiz draws only from saved words. Show hint reveals the English example; Show answer reveals the Arabic meaning. Next word chooses another saved word when possible, hiding the hint and answer again. A one-word list offers Try again.
+Quiz draws only from saved words. Each question shows an English word and four Arabic meanings, and the first tap is marked straight away. The wrong meanings come from other saved words, with the same part of speech first; built-in meanings fill the gaps while the list is short. Meanings that share a sense with the correct answer are never offered. Show hint reveals the English example before answering.
 
 Colour and vocabulary changes are saved to shared storage before requesting a widget update. Custom colour changes are coalesced, with a final refresh request when the app enters the background. The widget requests a periodic hourly reload as a recovery path while retaining future daily word entries. iOS controls the actual refresh timing; an update request cannot guarantee an immediate redraw.
 
@@ -102,9 +102,9 @@ Tap the speaker beside an English word on Home, My Words, or Quiz to hear it usi
 
 Settings → Quiz sets 1–50 words per quiz (default 10); changes apply to the next quiz. Each session uses distinct due or new words, capped at the available eligible count. Overdue reviews come first, then new words. Future cards stay out of normal quizzes; Practice again explicitly permits early practice when caught up.
 
-After revealing the Arabic answer, rate Forgot, Hard or Easy. Forgot is due in 10 minutes and resets its interval; Hard starts at one day and grows by 1.2×, Easy starts at three days and grows by 2.5× (rounded up, maximum 365 days). Calendar arithmetic preserves local review time across daylight-saving changes. Intervals are shown on the rating buttons. A forgotten word can return in a later quiz after its due time; words never repeat within a single session.
+The app grades each answer: wrong is stored as Forgot, right with the hint as Hard, and right without it as Easy. Forgot is due in 10 minutes and resets its interval; Hard starts at one day and grows by 1.2×, Easy starts at three days and grows by 2.5× (rounded up, maximum 365 days). Calendar arithmetic preserves local review time across daylight-saving changes. The next interval is shown after each answer. A missed word can return in a later quiz after its due time; words never repeat within a single session.
 
-The completion score is the percentage self-rated Hard or Easy, with separate Forgot/Hard/Easy counts. The native results screen has a confetti burst, spring pop and completion haptic, respecting Reduce Motion. Preferences, schedules, active question and results are persisted together in a separate atomic learning-state file; existing vocabulary and widget files are unchanged. Deleting pending words adjusts the quiz; completed results retain their original score. Ratings before answer reveal and repeated taps on the same answered word are ignored.
+The completion score is the percentage answered correctly, with separate Correct/With hint/Missed counts. The native results screen has a confetti burst, spring pop and completion haptic, respecting Reduce Motion. Preferences, schedules, active question and results are persisted together in a separate atomic learning-state file; existing vocabulary and widget files are unchanged. Deleting pending words adjusts the quiz; completed results retain their original score. A question keeps its answers and its first choice if the app closes, and repeated taps are ignored.
 
 ## Daily streak
 
@@ -116,7 +116,7 @@ Streak data is stored with learning progress. Older files without a streak field
 
 Home now contains the daily word followed by one overall progress card; the upcoming-words list and extra daily footer are removed. The card shows saved words, lifetime reviews, the tree’s growth stage and reviews to its next milestone. The pomegranate tree gently sways, with moving leaves, then blossoms and coral fruit. Reduce Motion shows a static illustration.
 
-Each accepted quiz rating adds one review. Growth milestones are 0, 5, 15, 30, 60 and 100 reviews (seedling through flourishing tree), followed by milestones every 50 reviews. Existing per-word review counts seed the garden on upgrade. The lifetime counter is persisted separately from individual word records, so deleting words or breaking a streak never shrinks the tree. New users still start with zero words and zero reviews.
+Each answered quiz question adds one review. Growth milestones are 0, 5, 15, 30, 60 and 100 reviews (seedling through flourishing tree), followed by milestones every 50 reviews. Existing per-word review counts seed the garden on upgrade. The lifetime counter is persisted separately from individual word records, so deleting words or breaking a streak never shrinks the tree. New users still start with zero words and zero reviews.
 
 ## Endless orchard
 

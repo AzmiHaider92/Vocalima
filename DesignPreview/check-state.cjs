@@ -7,8 +7,10 @@ function load(saved,settings,extra={},progress){
  const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));if(progress)storage.set('vocalima-learning-v1',JSON.stringify(progress));
  const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
  return vm.runInNewContext(bootstrap+`
-;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,arabicLabel,arabicLabels,selectedLanguage,interfaceText,languageSetting,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,rateQuiz,revealQuiz,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
+;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,arabicLabel,arabicLabels,selectedLanguage,interfaceText,languageSetting,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,quizChoices,quizRating,showQuizHint,chooseQuizAnswer,finishQuizQuestion,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
 }
+// Answers the current question so that it earns the given rating.
+function answer(app,rating,at){const word=app.quizWord();if(!word)return false;if(rating==='hard')app.showQuizHint();app.chooseQuizAnswer(app.learning.session.choices.find(c=>(c===word.arabic)===(rating!=='forgot')));assert.equal(app.quizRating(),rating);return app.finishQuizQuestion(word.id,at)}
 const fresh=load();assert.equal(fresh.state.words.length,0);assert.equal(fresh.widgetSettings.size,'medium');assert.equal(fresh.widgetSettings.color,'#6250c9');
 const seeds=['serene','curious','fleeting','cherish'].map((english,i)=>({id:String(i),english,...fresh.curated[english]}));
 const own={id:'own',english:'myword',arabic:'كلمتي',example:'This is my own sentence.'};
@@ -35,19 +37,24 @@ q.startQuiz(now);
 assert.equal(q.learning.session.ids.join(','),'own,second');
 assert.equal(new Set(q.learning.session.ids).size,2);
 assert.equal(q.quizWord().id,own.id);
-assert.ok(!q.quizPage().includes(own.example) && !q.quizPage().includes(own.arabic));
-assert.equal(q.rateQuiz('easy',own.id,now),false);
-q.revealQuiz('hint');assert.ok(q.quizPage().includes(own.example));assert.ok(!q.quizPage().includes(own.arabic));
-q.revealQuiz('answer');assert.ok(q.quizPage().includes(own.arabic));
-assert.equal(q.rateQuiz('forgot',own.id,now),true);
+const firstChoices=[...q.learning.session.choices];
+assert.equal(firstChoices.length,4);assert.equal(new Set(firstChoices).size,4);assert.equal(firstChoices.filter(c=>c===own.arabic).length,1);
+assert.ok(!q.quizPage().includes(own.example));for(const c of firstChoices)assert.ok(q.quizPage().includes(c));assert.ok(!q.quizPage().includes('Correct answer'));
+assert.equal(q.finishQuizQuestion(own.id,now),false);
+q.showQuizHint();assert.ok(q.quizPage().includes(own.example));assert.deepEqual([...q.learning.session.choices],firstChoices);
+assert.equal(q.chooseQuizAnswer('not an answer'),false);
+assert.equal(q.chooseQuizAnswer(firstChoices.find(c=>c!==own.arabic)),true);assert.equal(q.chooseQuizAnswer(own.arabic),false);
+assert.match(q.quizPage(),/Not quite\./);assert.match(q.quizPage(),/Correct answer/);
+const reopened=load({words:[own,second,third],anchor:'2026-12-17'},null,{},JSON.parse(q.saved()));assert.equal(reopened.quizRating(),'forgot');
+assert.equal(q.finishQuizQuestion(own.id,now),true);
 assert.equal(q.learning.reviews.own.due,now+600000);
-assert.equal(q.rateQuiz('easy',own.id,now),false);
+assert.equal(q.finishQuizQuestion(own.id,now),false);
 assert.equal(q.quizWord().id,second.id);
-assert.equal(q.learning.session.answer,false);assert.equal(q.learning.session.hint,false);
-q.revealQuiz('answer');q.rateQuiz('hard',second.id,now);
+assert.equal(q.learning.session.chosen,null);assert.equal(q.learning.session.hint,false);assert.ok(q.learning.session.choices.includes(second.arabic));
+answer(q,'hard',now);
 assert.equal(q.quizComplete(),true);assert.equal(q.quizSummary().score,50);
 assert.equal(q.quizSummary().forgot,1);assert.equal(q.quizSummary().hard,1);assert.equal(q.quizSummary().easy,0);
-assert.match(q.quizPage(),/Quiz complete!/);assert.match(q.quizPage(),/1 of 2 remembered/);
+assert.match(q.quizPage(),/Quiz complete!/);assert.match(q.quizPage(),/1 of 2 correct/);
 const resumed=load({words:[own,second,third],anchor:'2026-12-17'},null,{},JSON.parse(q.saved()));assert.equal(resumed.quizSummary().score,50);assert.equal(resumed.quizComplete(),true);
 q.setQuizCount(50);q.startQuiz(now);assert.equal(q.learning.session,null);q.startQuiz(now,true);assert.equal(q.learning.session.ids.length,3);
 q.state.words.splice(0);q.reconcileLearning();assert.equal(q.learning.session,null);assert.equal(Object.keys(q.learning.reviews).length,0);assert.match(q.quizPage(),/Your quiz starts with a word/);
@@ -55,9 +62,17 @@ const rForgot=q.reviewFor(null,'forgot',now),rHard=q.reviewFor(null,'hard',now),
 assert.equal(rForgot.due-now,600000);assert.equal(rHard.intervalDays,1);assert.equal(rEasy.intervalDays,3);
 assert.equal(q.reviewFor(rEasy,'easy',now).intervalDays,8);
 assert.equal(q.reviewFor(rEasy,'forgot',now).intervalDays,0);
-const single=load({words:[own],anchor:'2026-12-17'});single.setQuizCount(50);single.startQuiz(now);assert.equal(single.learning.session.ids.length,1);single.revealQuiz('answer');single.rateQuiz('easy',own.id,now);assert.equal(single.quizSummary().score,100);
+const single=load({words:[own],anchor:'2026-12-17'});single.setQuizCount(50);single.startQuiz(now);assert.equal(single.learning.session.ids.length,1);answer(single,'easy',now);assert.equal(single.quizSummary().score,100);
 single.setQuizCount(0);assert.equal(single.learning.quizCount,1);single.setQuizCount(1000);assert.equal(single.learning.quizCount,50);
-console.log('PASS: spaced intervals, due priority, bounded unique quizzes, hidden hints/answers, duplicate taps, scoring, persisted results, deletion and count bounds.');
+const adjective={id:'x',english:'serene',arabic:'هادِئ؛ مطمئن',part:'adjective'},synonym={id:'y',english:'quiet',arabic:'هادئ',part:'adjective'};
+const kinds=['adjective','verb'].flatMap(part=>[1,2,3].map(i=>({id:part+i,english:part+i,arabic:part+' '+i,part})));
+for(let i=0;i<50;i++){
+ assert.deepEqual([...q.quizChoices(adjective,[adjective,synonym,...kinds])].sort(),['adjective 1','adjective 2','adjective 3',adjective.arabic].sort());
+ const short=q.quizChoices(adjective,[adjective,synonym]);assert.equal(short.length,4);assert.ok(!short.includes(synonym.arabic));
+}
+const olderQuiz=load({words:[own],anchor:'2026-12-17'},null,{}, {quizCount:1,reviews:{},session:{id:'old',ids:['own'],results:[],hint:false,answer:true}});
+assert.match(olderQuiz.quizPage(),/data-quiz-choice="3"/);assert.equal(olderQuiz.quizRating(),null);
+console.log('PASS: multiple choice answers, spaced intervals, due priority, bounded unique quizzes, hidden hints, duplicate taps, scoring, persisted results, deletion and count bounds.');
 
 const speechCalls=[];
 const usVoice={lang:'en-US'};
@@ -92,8 +107,8 @@ assert.equal(fresh.recordStudyCompletion(streakRecord,localDate(2027,3,15)).last
 let fallRecord=fresh.recordStudyCompletion(null,localDate(2027,11,6));fallRecord=fresh.recordStudyCompletion(fallRecord,localDate(2027,11,7));assert.equal(fallRecord.count,2);
 assert.match(fresh.streakTitle(0),/streak-flame is-empty/);assert.match(fresh.streakTitle(0),/Streak: 0 days/);
 assert.match(fresh.streakTitle(1),/streak-flame is-lit/);assert.match(fresh.streakTitle(1),/Streak: 1 day/);
-const streakRun=load({words:[own,second],anchor:'2026-12-17'});streakRun.startQuiz(firstDay);let current=streakRun.quizWord();streakRun.revealQuiz('answer');streakRun.rateQuiz('forgot',current.id,firstDay);assert.equal(streakRun.streakCount(streakRun.learning.streak,firstDay),0);
-current=streakRun.quizWord();streakRun.revealQuiz('answer');streakRun.rateQuiz('forgot',current.id,firstDay);assert.equal(streakRun.streakCount(streakRun.learning.streak,firstDay),1);
+const streakRun=load({words:[own,second],anchor:'2026-12-17'});streakRun.startQuiz(firstDay);answer(streakRun,'forgot',firstDay);assert.equal(streakRun.streakCount(streakRun.learning.streak,firstDay),0);
+answer(streakRun,'forgot',firstDay);assert.equal(streakRun.streakCount(streakRun.learning.streak,firstDay),1);
 const resumedStreak=load({words:[own,second],anchor:'2026-12-17'},null,{},JSON.parse(streakRun.saved()));assert.equal(resumedStreak.streakCount(resumedStreak.learning.streak,firstDay),1);
 console.log('PASS: streak completion, same-day deduplication, expiry/restart, DST dates, clock rollback, empty/lit flames, persistence and old progress migration.');
 
@@ -102,8 +117,8 @@ assert.match(newGarden.todayPage(),/Your progress/);assert.ok(!newGarden.todayPa
 for(const [i,total] of [0,5,15,30,60,100].entries()){const g=newGarden.gardenInfo({garden:{totalReviews:total}});assert.equal(g.stage,i);assert.ok(g.fraction>=0&&g.fraction<=1);assert.ok(g.next>total)}
 assert.match(newGarden.pomegranateTree(4),/garden-fruit/);assert.ok(!newGarden.pomegranateTree(0).includes('garden-fruit'));
 const upgradeGarden=load({words:[own],anchor:'2026-12-17'},null,{}, {quizCount:1,reviews:{own:{due:now-1,intervalDays:1,reviewCount:4}},session:null});
-assert.equal(upgradeGarden.gardenInfo().totalReviews,4);upgradeGarden.startQuiz(now);upgradeGarden.revealQuiz('answer');upgradeGarden.rateQuiz('easy',own.id,now);assert.equal(upgradeGarden.gardenInfo().totalReviews,5);assert.equal(upgradeGarden.gardenInfo().stage,1);
-assert.equal(upgradeGarden.rateQuiz('easy',own.id,now),false);assert.equal(upgradeGarden.gardenInfo().totalReviews,5);
+assert.equal(upgradeGarden.gardenInfo().totalReviews,4);upgradeGarden.startQuiz(now);answer(upgradeGarden,'easy',now);assert.equal(upgradeGarden.gardenInfo().totalReviews,5);assert.equal(upgradeGarden.gardenInfo().stage,1);
+assert.equal(upgradeGarden.finishQuizQuestion(own.id,now),false);assert.equal(upgradeGarden.gardenInfo().totalReviews,5);
 upgradeGarden.state.words.splice(0);upgradeGarden.reconcileLearning();assert.equal(upgradeGarden.gardenInfo().totalReviews,5);
 const restoredGarden=load({words:[],anchor:'2026-12-17'},null,{},JSON.parse(upgradeGarden.saved()));assert.equal(restoredGarden.gardenInfo().totalReviews,5);
 console.log('PASS: simplified Home, zero-state garden, growth milestones, stage artwork, legacy review migration, duplicate protection and permanent persisted growth.');
@@ -132,11 +147,11 @@ for(let number=1;number<=90;number++){
 assert.equal(fresh.treeDesign(21).trunks.length,2);assert.match(history.orchardPage(),/Family unlocks/);assert.match(history.orchardPage(),/Ancient Roots/);
 console.log('PASS: requested family order, five trees per family, endless harder cycles, stable distinct geometry, unlocks and canvas bounds.');
 
-for(const label of ['Today’s word','Your progress','View orchard','Home','My words','Quiz','Settings','Show hint','Show answer','Forgot','Hard','Easy','Widget size','Style colour','Save word','Cancel'])assert.ok(fresh.arabicLabel(label),label+' Arabic translation');
+for(const label of ['Today’s word','Your progress','View orchard','Home','My words','Quiz','Settings','Show hint','Correct!','Not quite.','Next word','See results','Correct','With hint','Missed','Widget size','Style colour','Save word','Cancel'])assert.ok(fresh.arabicLabel(label),label+' Arabic translation');
 assert.equal(fresh.arabicLabel('Today’s word'),'كلمة اليوم');
 assert.equal(fresh.arabicLabel('Tree 26 · Ancient Roots · In bloom'),'الشجرة 26 · عتيقة الجذور · مزهرة');
 assert.equal(fresh.arabicLabel('5 / 100 reviews for this tree · Next growth in 10'),'5 / 100 مراجعة لهذه الشجرة · النمو التالي بعد 10 مراجعة');
-assert.equal(fresh.arabicLabel('2 of 5 remembered'),'تذكّرت 2 من 5');
+assert.equal(fresh.arabicLabel('2 of 5 correct'),'2 من 5 صحيحة');
 assert.equal(fresh.arabicLabel('resilient'),null);assert.equal(fresh.arabicLabel(fresh.curated.resilient.example),null);
 console.log('PASS: Arabic headings, controls, dynamic progress/results, family labels and untouched vocabulary.');
 

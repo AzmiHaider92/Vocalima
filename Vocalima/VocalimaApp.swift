@@ -91,14 +91,16 @@ final class WordStore: ObservableObject {
     func setQuizCount(_ count: Int) { updateLearning { $0.quizCount = min(50, max(1, count)) } }
     func startQuiz(allowEarlyPractice: Bool = false) { updateLearning { $0.start(words: collection.words, allowEarlyPractice: allowEarlyPractice) } }
     func showQuizHint() { updateLearning { $0.session?.showHint() } }
-    func showQuizAnswer() { updateLearning { $0.session?.showAnswer() } }
-    func rateQuiz(_ rating: ReviewRating, word: Word) { updateLearning { $0.rate(rating, word: word) } }
+    func chooseQuizAnswer(_ choice: String, word: Word) { updateLearning { $0.session?.choose(choice, word: word) } }
+    func finishQuizQuestion(word: Word) { updateLearning { $0.finishQuestion(word: word, words: collection.words) } }
 
     func save(_ word: Word) throws {
         var updated = collection
         try updated.upsert(word)
         try WordStorage.save(updated)
         collection = updated
+        // The edited word may be the current question.
+        if learning.session != nil { updateLearning { $0.reconcile(words: updated.words) } }
         requestWidgetRefresh()
     }
 

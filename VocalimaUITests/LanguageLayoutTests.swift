@@ -8,6 +8,27 @@ final class LanguageLayoutTests: XCTestCase {
     func testEnglishSystemLanguageRoundTrip() throws { try roundTrip(systemLanguage: "en") }
     func testArabicSystemLanguageRoundTrip() throws { try roundTrip(systemLanguage: "ar") }
 
+    func testMultipleChoiceQuiz() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Quiz"].firstMatch.waitForExistence(timeout: 15))
+        app.buttons["Quiz"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Start quiz"].waitForExistence(timeout: 10))
+        app.buttons["Start quiz"].tap()
+        let answer = app.buttons["قادر على التعافي وتجاوز الصعوبات"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["See results"].exists, "Continue only after answering")
+        try snapshot(app, name: "quiz-question", checkEnglish: false)
+        answer.tap()
+        XCTAssertTrue(app.staticTexts["Correct!"].waitForExistence(timeout: 10))
+        try snapshot(app, name: "quiz-answered", checkEnglish: false)
+        app.buttons["See results"].tap()
+        XCTAssertTrue(app.staticTexts["1 of 1 correct"].waitForExistence(timeout: 10))
+        try snapshot(app, name: "quiz-results", checkEnglish: false)
+        app.terminate()
+    }
+
     private func snapshot(_ app: XCUIApplication, name: String, checkEnglish: Bool) throws {
         let shot = app.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
