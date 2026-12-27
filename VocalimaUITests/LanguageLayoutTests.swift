@@ -25,6 +25,9 @@ final class LanguageLayoutTests: XCTestCase {
         try snapshot(app, name: "quiz-answered", checkEnglish: false)
         app.buttons["See results"].tap()
         XCTAssertTrue(app.staticTexts["1 of 1 correct"].waitForExistence(timeout: 10))
+        let again = app.buttons["Practice again"]
+        XCTAssertTrue(again.exists && again.isHittable, "Restart must be reachable without scrolling")
+        XCTAssertLessThan(again.frame.maxY, app.buttons["Quiz"].firstMatch.frame.minY, "Restart must sit above the tab bar")
         try snapshot(app, name: "quiz-results", checkEnglish: false)
         app.terminate()
     }

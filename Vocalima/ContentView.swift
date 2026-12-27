@@ -463,31 +463,28 @@ struct QuizResultsView: View {
     let restart: () -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
+        // Kept short so the restart button is visible without scrolling.
+        VStack(spacing: 20) {
             ZStack {
-                Circle().fill(store.widgetSettings.appAccentColor.opacity(0.12)).frame(width: 110, height: 110)
-                Image(systemName: "party.popper.fill").font(.system(size: 48)).foregroundStyle(store.widgetSettings.appAccentColor)
-            }.scaleEffect(appeared || reduceMotion ? 1 : 0.5)
-            VStack(spacing: 10) {
-                BilingualText("Quiz complete!").font(.largeTitle.weight(.bold))
-                BilingualText(session.score == 100 ? "You got every word right. Beautiful work!" : "Every review is a step forward. Well done!")
-                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
+                Circle().stroke(store.widgetSettings.appAccentColor.opacity(0.12), lineWidth: 12)
+                Circle().trim(from: 0, to: appeared || reduceMotion ? CGFloat(session.score) / 100 : 0)
+                    .stroke(store.widgetSettings.appAccentColor, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text("\(session.score)%").font(.system(size: 38, weight: .bold, design: .rounded)).foregroundStyle(store.widgetSettings.appAccentColor)
+            }.frame(width: 128, height: 128)
             VStack(spacing: 6) {
-                BilingualText("\(session.score)%").font(.system(size: 70, weight: .bold, design: .rounded)).foregroundStyle(store.widgetSettings.appAccentColor)
-                BilingualText("\(session.remembered) of \(session.results.count) correct").font(.headline)
+                BilingualText("Quiz complete!").font(.title.weight(.bold))
+                BilingualText("\(session.remembered) of \(session.results.count) correct").font(.headline).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
                 ForEach([ReviewRating.easy, .hard, .forgot], id: \.self) { rating in
-                    VStack(spacing: 8) {
-                        BilingualText("\(session.count(rating))").font(.title2.bold())
-                        BilingualText(rating.title).font(.subheadline)
-                    }.frame(maxWidth: .infinity).padding(.vertical, 16)
-                        .background(store.widgetSettings.appAccentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                    VStack(spacing: 4) {
+                        BilingualText("\(session.count(rating))").font(.title3.bold())
+                        BilingualText(rating.title).font(.footnote)
+                    }.frame(maxWidth: .infinity).padding(.vertical, 10)
+                        .background(store.widgetSettings.appAccentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
                 }
             }
-            BilingualText("Your review schedule is saved. Difficult words return sooner; familiar ones get more space.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             BilingualButton(store.learning.dueCount(words: store.collection.words) == 0 ? "Practice again" : "Another quiz", action: restart).buttonStyle(.borderedProminent).controlSize(.large)
                 .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
         }
