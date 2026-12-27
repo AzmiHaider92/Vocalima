@@ -314,6 +314,12 @@ struct QuizSession: Codable, Equatable {
     }
 }
 
+struct StudyDay: Equatable {
+    let date: Date
+    let isStudied: Bool
+    let isToday: Bool
+}
+
 struct StudyStreak: Codable, Equatable {
     var count = 0
     var lastStudyDate: Date?
@@ -324,6 +330,19 @@ struct StudyStreak: Codable, Equatable {
                                                 to: calendar.startOfDay(for: now)).day,
               gap == 0 || gap == 1 else { return 0 }
         return max(0, count)
+    }
+
+    // The last seven days, ending today, so a running streak is never cut off
+    // by the start of a calendar week. Only days in the active streak count.
+    func week(at now: Date = Date(), calendar: Calendar = .current) -> [StudyDay] {
+        let today = calendar.startOfDay(for: now)
+        let active = activeCount(at: now, calendar: calendar)
+        let last = lastStudyDate.map { calendar.startOfDay(for: $0) }
+        return (0..<7).compactMap { index in
+            guard let date = calendar.date(byAdding: .day, value: index - 6, to: today) else { return nil }
+            let gap = last.flatMap { calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: $0).day } ?? -1
+            return StudyDay(date: date, isStudied: gap >= 0 && gap < active, isToday: index == 6)
+        }
     }
 
     mutating func recordCompletion(at now: Date, calendar: Calendar = .current) {
@@ -604,15 +623,18 @@ enum ArabicCopy {
         "Home": "الرئيسية",
         "My words": "كلماتي",
         "Quiz": "اختبار",
+        "Progress": "التقدّم",
+        "Preview tree": "معاينة شجرة",
+        "This is how it looks fully grown.": "هكذا تبدو الشجرة مكتملة النمو.",
+        "Studied": "تمّت الدراسة",
+        "Not studied": "لم تتم الدراسة",
         "Settings": "الإعدادات",
         "Today’s word": "كلمة اليوم",
         "WORD OF THE DAY": "كلمة اليوم",
         "Your progress": "تقدّمك",
-        "View orchard": "عرض البستان",
         "In a sentence": "في جملة",
         "Arabic meaning": "المعنى بالعربية",
         "Your word": "كلمتك",
-        "A LITTLE LEARNING, EVERY DAY": "قليل من التعلّم كل يوم",
         "Add a word": "إضافة كلمة",
         "Edit word": "تعديل الكلمة",
         "Your first word starts here.": "رحلتك تبدأ بكلمة.",
@@ -674,14 +696,11 @@ enum ArabicCopy {
         "Words saved": "الكلمات المحفوظة",
         "Lifetime reviews": "إجمالي المراجعات",
         "Your endless orchard": "بستانك الذي لا ينتهي",
-        "Your orchard": "بستانك",
-        "Every tree stays yours": "كل شجرة تبقى لك",
         "Family unlocks": "فتح عائلات الأشجار",
         "Complete": "مكتملة",
         "Previous": "السابق",
         "Next": "التالي",
         "Done": "تم",
-        "Back to Home": "العودة للرئيسية",
         "Upright": "مستقيمة",
         "Weeping": "متدلّية",
         "Twisted": "ملتوية",
@@ -772,7 +791,6 @@ enum ArabicCopy {
         "SETTINGS": "الإعدادات",
         "TODAY’S WORD": "كلمة اليوم",
         "YOUR PROGRESS": "تقدّمك",
-        "VIEW ORCHARD": "عرض البستان",
         "IN A SENTENCE": "في جملة",
         "ARABIC MEANING": "المعنى بالعربية",
         "YOUR WORD": "كلمتك",
@@ -826,14 +844,11 @@ enum ArabicCopy {
         "WORDS SAVED": "الكلمات المحفوظة",
         "LIFETIME REVIEWS": "إجمالي المراجعات",
         "YOUR ENDLESS ORCHARD": "بستانك الذي لا ينتهي",
-        "YOUR ORCHARD": "بستانك",
-        "EVERY TREE STAYS YOURS": "كل شجرة تبقى لك",
         "FAMILY UNLOCKS": "فتح عائلات الأشجار",
         "COMPLETE": "مكتملة",
         "PREVIOUS": "السابق",
         "NEXT": "التالي",
         "DONE": "تم",
-        "BACK TO HOME": "العودة للرئيسية",
         "UPRIGHT": "مستقيمة",
         "WEEPING": "متدلّية",
         "TWISTED": "ملتوية",

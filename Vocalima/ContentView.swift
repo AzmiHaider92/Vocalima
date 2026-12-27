@@ -16,7 +16,8 @@ struct ContentView: View {
             VocabularyHomeView().tag(0).toolbar(.hidden, for: .tabBar)
             VocabularyWordsView().tag(1).toolbar(.hidden, for: .tabBar)
             VocabularyQuizView().tag(2).toolbar(.hidden, for: .tabBar)
-            WidgetSettingsView().tag(3).toolbar(.hidden, for: .tabBar)
+            LearningProgressView().tag(3).toolbar(.hidden, for: .tabBar)
+            WidgetSettingsView().tag(4).toolbar(.hidden, for: .tabBar)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -24,7 +25,8 @@ struct ContentView: View {
                 tabButton("Home", icon: "sun.max", index: 0)
                 tabButton("My words", icon: "book", index: 1)
                 tabButton("Quiz", icon: "questionmark.circle", index: 2)
-                tabButton("Settings", icon: "gearshape", index: 3)
+                tabButton("Progress", icon: "tree", index: 3)
+                tabButton("Settings", icon: "gearshape", index: 4)
             }.padding(.vertical, 8).background(.bar)
         }
         .overlay {
@@ -70,15 +72,8 @@ struct VocabularyHomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        BilingualText("A LITTLE LEARNING, EVERY DAY").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                        HStack {
-                            TimelineView(.periodic(from: .now, by: 60)) { context in
-                                StreakHeading(count: store.learning.currentStreak(at: context.date))
-                            }
-                            Spacer()
-                            Text(Date.now, format: .dateTime.month(.abbreviated).day()).font(.caption).foregroundStyle(.secondary)
-                        }
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        StreakWeekCard(streak: store.learning.streak ?? StudyStreak(), now: context.date)
                     }
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         if let word = store.collection.word(for: context.date) {
@@ -112,7 +107,6 @@ struct VocabularyHomeView: View {
                             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
                         }
                     }
-                    GardenProgressCard()
                 }
                 .padding(22)
             }
@@ -566,37 +560,58 @@ struct PronunciationButton: View {
 }
 
 
-struct StreakHeading: View {
+struct StreakWeekCard: View {
     @Environment(\.interfaceLanguage) private var language
-    let count: Int
+    @EnvironmentObject private var store: WordStore
+    let streak: StudyStreak
+    let now: Date
+    private var count: Int { streak.activeCount(at: now) }
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: count > 0 ? "flame.fill" : "flame")
-                .foregroundStyle(count > 0 ? Color.orange : Color.secondary)
-                .accessibilityHidden(true)
-            BilingualText("Streak: \(count) \(count == 1 ? "day" : "days")")
-                .foregroundStyle(.primary)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                Image(systemName: count > 0 ? "flame.fill" : "flame")
+                    .foregroundStyle(count > 0 ? Color.orange : Color.secondary)
+                    .accessibilityHidden(true)
+                BilingualText("Streak: \(count) \(count == 1 ? "day" : "days")")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHint(language.text("Complete a quiz each day to keep your streak"))
+                Text(now, format: .dateTime.month(.abbreviated).day()).font(.subheadline)
+            }.font(.title2.weight(.semibold))
+            HStack(spacing: 4) {
+                ForEach(streak.week(at: now), id: \.date) { day in
+                    VStack(spacing: 6) {
+                        Text(day.date, format: .dateTime.weekday(.narrow)).font(.caption.weight(day.isToday ? .bold : .regular))
+                        ZStack {
+                            if day.isStudied {
+                                Circle().fill(Color.orange)
+                                Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(Color.black.opacity(0.8))
+                            } else {
+                                Circle().strokeBorder(store.widgetSettings.appAccentColor.opacity(day.isToday ? 1 : 0.3), lineWidth: day.isToday ? 2 : 1.5)
+                            }
+                        }.frame(width: 28, height: 28)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
+                    .accessibilityValue(language.text(day.isStudied ? "Studied" : "Not studied"))
+                }
+            }
         }
-        .font(.title.weight(.semibold))
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(language.text("Complete a quiz each day to keep your streak"))
+        .foregroundStyle(store.widgetSettings.appAccentColor)
+        .padding(18).frame(maxWidth: .infinity)
+        .background(store.widgetSettings.appAccentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 24))
     }
 }
 
 
 struct GardenProgressCard: View {
     @EnvironmentObject private var store: WordStore
-    @State private var showingOrchard = false
     private var progress: GardenProgress { store.learning.currentGarden }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                BilingualText("Your progress").font(.headline)
-                Spacer()
-                BilingualButton("View orchard") { showingOrchard = true }.font(.caption.weight(.semibold))
-            }
+            BilingualText("Your progress").font(.headline)
             PomegranateTree(stage: progress.stage, treeNumber: progress.treeNumber).frame(height: 175).accessibilityHidden(true)
             BilingualText("Tree \(progress.treeNumber) · \(progress.family.title) · \(progress.title)").font(.subheadline.weight(.semibold))
                 .foregroundStyle(store.widgetSettings.appAccentColor).frame(maxWidth: .infinity)
@@ -616,13 +631,12 @@ struct GardenProgressCard: View {
         }
         .padding(22).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
-        .sheet(isPresented: $showingOrchard) { OrchardView() }
     }
 }
 
-struct OrchardView: View {
+struct LearningProgressView: View {
     @EnvironmentObject private var store: WordStore
-    @Environment(\.dismiss) private var dismiss
+    @State private var preview: TreePreview?
     @State private var page = 0
     private let pageSize = 12
     private var garden: GardenProgress { store.learning.currentGarden }
@@ -636,28 +650,13 @@ struct OrchardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    BilingualText("Your endless orchard").font(.largeTitle.bold())
+                    GardenProgressCard()
+                    familyCard
+                    BilingualText("Your endless orchard").font(.title2.bold())
                     BilingualText("Trees grown: \(garden.completedTrees) · \(garden.totalReviews) lifetime reviews")
                         .foregroundStyle(.secondary)
                     BilingualText("Five trees per family, each with its own shape. Later families need more reviews. After Ancient Roots, a new, harder cycle begins. Your completed trees stay yours.")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    DisclosureGroup {
-                        VStack(alignment: .leading, spacing: 12) {
-                            ForEach(TreeFamily.allCases, id: \.rawValue) { family in
-                                let first = (garden.cycle - 1) * 30 + family.firstTree
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        BilingualText(family.title).font(.subheadline.weight(.semibold))
-                                        BilingualText("Trees \(first)–\(first + 4) · From \(GardenProgress.start(of: first) + (first == 1 ? 0 : 1)) lifetime reviews")
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Image(systemName: garden.treeNumber >= first ? "checkmark.circle.fill" : "lock")
-                                        .foregroundStyle(store.widgetSettings.appAccentColor)
-                                }
-                            }
-                        }.padding(.top, 12)
-                    } label: { BilingualText("Family unlocks · Cycle \(garden.cycle)") }.font(.subheadline)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
                         ForEach(treeNumbers, id: \.self) { number in
                             let complete = number <= garden.completedTrees
@@ -683,9 +682,66 @@ struct OrchardView: View {
                 }.padding(22)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle(store.widgetSettings.language.text("Your orchard")).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { BilingualButton("Done") { dismiss() } } }
+            .navigationTitle(store.widgetSettings.language.text("Progress")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .principal) { VocalimaBrandTitle() } }
+            .sheet(item: $preview) { TreePreviewSheet(preview: $0) }
         }.tint(store.widgetSettings.appAccentColor)
+    }
+
+    private var familyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            BilingualText("Family unlocks · Cycle \(garden.cycle)").font(.headline)
+            ForEach(TreeFamily.allCases, id: \.rawValue) { family in
+                let first = (garden.cycle - 1) * 30 + family.firstTree
+                let reviews = GardenProgress.start(of: first) + (first == 1 ? 0 : 1)
+                HStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        BilingualText(family.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                        BilingualText("Trees \(first)–\(first + 4) · From \(reviews) lifetime reviews")
+                            .font(.caption).foregroundStyle(Color.secondary)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    if garden.treeNumber >= first {
+                        Image(systemName: "checkmark.circle.fill").frame(width: 44, height: 44)
+                    } else {
+                        Button { preview = TreePreview(number: first, reviews: reviews) } label: {
+                            Image(systemName: "eye").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(store.widgetSettings.language.text("Preview tree") + " " + store.widgetSettings.language.text(family.title))
+                        Image(systemName: "lock").frame(width: 44, height: 44)
+                    }
+                }.foregroundStyle(store.widgetSettings.appAccentColor)
+            }
+        }
+        .padding(22).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+    }
+}
+
+struct TreePreview: Identifiable {
+    let number: Int
+    let reviews: Int
+    var id: Int { number }
+}
+
+// Shows a locked family fully grown, without unlocking it.
+struct TreePreviewSheet: View {
+    @EnvironmentObject private var store: WordStore
+    @Environment(\.dismiss) private var dismiss
+    let preview: TreePreview
+
+    var body: some View {
+        VStack(spacing: 14) {
+            BilingualText(TreeFamily.family(for: preview.number).title).font(.title2.bold())
+            PomegranateTree(stage: 5, treeNumber: preview.number).frame(maxHeight: 230).accessibilityHidden(true)
+            BilingualText("This is how it looks fully grown.").font(.subheadline)
+            Label { BilingualText("From \(preview.reviews) lifetime reviews") } icon: { Image(systemName: "lock") }
+                .font(.footnote).foregroundStyle(.secondary)
+            BilingualButton("Done") { dismiss() }.buttonStyle(.borderedProminent).controlSize(.large)
+                .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
+        }
+        .padding(24).frame(maxWidth: .infinity)
+        .presentationDetents([.height(460)]).presentationDragIndicator(.visible)
     }
 }
 

@@ -177,6 +177,14 @@ streak.recordCompletion(at: date(2027, 3, 16), calendar: calendar)
 check(streak.count == 1, "Next completion restarts at one")
 streak.recordCompletion(at: date(2027, 3, 15), calendar: calendar)
 check(streak.count == 1 && streak.lastStudyDate == date(2027, 3, 16), "Clock rollback cannot increment or overwrite streak")
+let weekStreak = StudyStreak(count: 3, lastStudyDate: date(2027, 3, 16))
+let week = weekStreak.week(at: date(2027, 3, 17), calendar: calendar)
+check(week.count == 7 && week[0].date == calendar.startOfDay(for: date(2027, 3, 11)), "Seven days ending today, across DST")
+check(week.map(\.isStudied) == [false, false, false, true, true, true, false], "Only days in the streak are ticked")
+check(week.map(\.isToday) == [false, false, false, false, false, false, true], "Today is last")
+check(!weekStreak.week(at: date(2027, 3, 18), calendar: calendar).contains(where: \.isStudied), "A lost streak clears the week")
+check(StudyStreak(count: 30, lastStudyDate: date(2027, 3, 17)).week(at: date(2027, 3, 17), calendar: calendar).allSatisfy(\.isStudied), "Long streaks fill the week")
+check(!StudyStreak().week(at: date(2027, 3, 17), calendar: calendar).contains(where: \.isStudied), "New users start with an empty week")
 var autumnStreak = StudyStreak()
 autumnStreak.recordCompletion(at: date(2027, 11, 6), calendar: calendar)
 autumnStreak.recordCompletion(at: date(2027, 11, 7), calendar: calendar)
@@ -271,7 +279,7 @@ check(GardenProgress(totalReviews: 25000).cycle == 2, "Progress continues beyond
 print("Passed family order, unlock boundaries, endless cycles, stable distinct geometry and progress preservation checks.")
 
 check(ArabicCopy.translation("Today’s word") == "كلمة اليوم", "Daily heading has Arabic label")
-for label in ["Home","My words","Quiz","Settings","Your progress","View orchard","Show hint","Correct!","Not quite.","Next word","See results","Correct","With hint","Missed","Quiz complete!","Save","Cancel","Widget size","Style colour","Words saved","Lifetime reviews"] {
+for label in ["Home","My words","Quiz","Settings","Your progress","Progress","Preview tree","Show hint","Correct!","Not quite.","Next word","See results","Correct","With hint","Missed","Quiz complete!","Save","Cancel","Widget size","Style colour","Words saved","Lifetime reviews"] {
     check(ArabicCopy.translation(label) != nil, "Main controls have Arabic copy")
 }
 check(ArabicCopy.translation("Tree 26 · Ancient Roots · In bloom") == "الشجرة 26 · عتيقة الجذور · مزهرة", "Tree families and stages translate together")

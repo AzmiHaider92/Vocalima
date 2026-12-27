@@ -108,29 +108,29 @@ The completion score is the percentage answered correctly, with separate Correct
 
 ## Daily streak
 
-Home shows “Streak: N days” with an outlined grey flame at zero and a filled orange flame while active. Completing any quiz, including optional practice, counts as a study day regardless of score. Multiple completions on one local calendar day count once. Yesterday’s streak remains active until today ends; missing a full day resets the displayed count to zero, and the next completion starts at one. Calendar day arithmetic handles daylight-saving changes; Home rechecks the count each minute and when the app becomes active.
+Home shows a coloured card with “Streak: N days” and the last seven days, ending today, ticking each day that belongs to the active streak. It has an outlined grey flame at zero and a filled orange flame while active. Completing any quiz, including optional practice, counts as a study day regardless of score. Multiple completions on one local calendar day count once. Yesterday’s streak remains active until today ends; missing a full day resets the displayed count to zero, and the next completion starts at one. Calendar day arithmetic handles daylight-saving changes; Home rechecks the count each minute and when the app becomes active.
 
 Streak data is stored with learning progress. Older files without a streak field still load with all existing vocabulary, review schedules, preferences and quiz results; counting starts with the first quiz completion after the update.
 
-## Home progress garden
+## Progress tab
 
-Home now contains the daily word followed by one overall progress card; the upcoming-words list and extra daily footer are removed. The card shows saved words, lifetime reviews, the tree’s growth stage and reviews to its next milestone. The pomegranate tree gently sways, with moving leaves, then blossoms and coral fruit. Reduce Motion shows a static illustration.
+Home contains the streak week and the daily word. The Progress tab holds the overall progress card, the tree families and the orchard. The card shows saved words, lifetime reviews, the tree’s growth stage and reviews to its next milestone. The pomegranate tree gently sways, with moving leaves, then blossoms and coral fruit. Reduce Motion shows a static illustration.
 
 Each answered quiz question adds one review. Growth milestones are 0, 5, 15, 30, 60 and 100 reviews (seedling through flourishing tree), followed by milestones every 50 reviews. Existing per-word review counts seed the garden on upgrade. The lifetime counter is persisted separately from individual word records, so deleting words or breaking a streak never shrinks the tree. New users still start with zero words and zero reviews.
 
 ## Endless orchard
 
-The first tree keeps its 0/5/15/30/60/100 review stages. Tree 2 needs 150 additional reviews, tree 3 needs 200, then each next goal rises by 50. Stage thresholds scale in the same proportions, rounded up. At an exact completion total, Home shows the flourishing tree; the next review starts the next tree. Lifetime reviews are never spent or reset.
+The first tree keeps its 0/5/15/30/60/100 review stages. Tree 2 needs 150 additional reviews, tree 3 needs 200, then each next goal rises by 50. Stage thresholds scale in the same proportions, rounded up. At an exact completion total, the Progress tab shows the flourishing tree; the next review starts the next tree. Lifetime reviews are never spent or reset.
 
-View orchard opens a paginated collection of completed trees plus the current tree. Each tree has a deterministic design seeded by its number, with richer branch forks, foliage and fruit on later trees. Small-card detail is bounded for legibility and rendering cost, while goals, tree numbers and seeded variation continue. Orchard thumbnails are static; the current Home tree sways unless Reduce Motion is enabled. The orchard derives from the existing lifetime total, so upgrades retain all growth without needing a new stored history format.
+The Progress tab lists a paginated collection of completed trees plus the current tree. Each tree has a deterministic design seeded by its number, with richer branch forks, foliage and fruit on later trees. Small-card detail is bounded for legibility and rendering cost, while goals, tree numbers and seeded variation continue. Orchard thumbnails are static; the current tree in the progress card sways unless Reduce Motion is enabled. The orchard derives from the existing lifetime total, so upgrades retain all growth without needing a new stored history format.
 
 ### Orchard families
 
-The orchard uses five trees per family in this difficulty order: Upright (1–5), Weeping (6–10), Twisted (11–15), Wide Canopy (16–20), Twin Trunks (21–25), Ancient Roots (26–30). Tree 31 begins the next cycle with new deterministic shape variations. Each tree costs `100 + 50 × (tree number − 1)` additional reviews. Stages stay at 0%, 5%, 15%, 30%, 60%, 100% of that tree’s goal (rounded up). The first tree stays at 0, 5, 15, 30, 60, 100 reviews. Lifetime progress and existing completed trees are retained.
+The orchard uses five trees per family in this difficulty order: Upright (1–5), Weeping (6–10), Twisted (11–15), Wide Canopy (16–20), Twin Trunks (21–25), Ancient Roots (26–30). Tree 31 begins the next cycle with new deterministic shape variations. Each tree costs `100 + 50 × (tree number − 1)` additional reviews. Stages stay at 0%, 5%, 15%, 30%, 60%, 100% of that tree’s goal (rounded up). The first tree stays at 0, 5, 15, 30, 60, 100 reviews. Lifetime progress and existing completed trees are retained. Locked families show an eye button beside the lock, which opens a preview of the family’s first tree fully grown without unlocking it.
 
 ### Bilingual interface
 
-English interface labels have compact Arabic translations beneath them throughout Home, My words, Quiz, Settings, the editor and orchard. Navigation uses two-line bilingual labels. The medium widget keeps its bilingual heading on one line to preserve space. Arabic text uses its own reading direction without reversing English vocabulary or example sentences. Interface copy and dynamic counters live in `ArabicCopy`; saved word and review data remain unchanged.
+English interface labels have compact Arabic translations beneath them throughout Home, My words, Quiz, Progress, Settings and the editor. Navigation uses two-line bilingual labels. The medium widget keeps its bilingual heading on one line to preserve space. Arabic text uses its own reading direction without reversing English vocabulary or example sentences. Interface copy and dynamic counters live in `ArabicCopy`; saved word and review data remain unchanged.
 
 ### Interface language
 

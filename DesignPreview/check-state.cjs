@@ -7,7 +7,7 @@ function load(saved,settings,extra={},progress){
  const storage=new Map();if(saved)storage.set('vocalima-preview-v1',JSON.stringify(saved));if(settings)storage.set('vocalima-widget-settings-v1',JSON.stringify(settings));if(progress)storage.set('vocalima-learning-v1',JSON.stringify(progress));
  const context={...extra,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}};
  return vm.runInNewContext(bootstrap+`
-;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,orchardPage,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,arabicLabel,arabicLabels,selectedLanguage,interfaceText,languageSetting,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,quizChoices,quizRating,showQuizHint,chooseQuizAnswer,finishQuizQuestion,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
+;({state,widgetSettings,ink:widgetInk(),curated,stylePalette,contrast,gardenInfo,gardenCard,progressPage,treePreview,streakWeek,treeGoal,treeStages,treeFamily,treeFamilies,treeDesign,arabicLabel,arabicLabels,selectedLanguage,interfaceText,languageSetting,todayPage,pomegranateTree,streakCount,recordStudyCompletion,streakTitle,quizPage,quizWord,quizComplete,quizSummary,startQuiz,quizChoices,quizRating,showQuizHint,chooseQuizAnswer,finishQuizQuestion,setQuizCount,reviewFor,reconcileLearning,pronounceWord,pronunciationButton,get learning(){return learning},saved:()=>localStorage.getItem(learningKey)})`,context);
 }
 // Answers the current question so that it earns the given rating.
 function answer(app,rating,at){const word=app.quizWord();if(!word)return false;if(rating==='hard')app.showQuizHint();app.chooseQuizAnswer(app.learning.session.choices.find(c=>(c===word.arabic)===(rating!=='forgot')));assert.equal(app.quizRating(),rating);return app.finishQuizQuestion(word.id,at)}
@@ -113,7 +113,10 @@ const resumedStreak=load({words:[own,second],anchor:'2026-12-17'},null,{},JSON.p
 console.log('PASS: streak completion, same-day deduplication, expiry/restart, DST dates, clock rollback, empty/lit flames, persistence and old progress migration.');
 
 const newGarden=load();assert.equal(newGarden.gardenInfo().totalReviews,0);assert.equal(newGarden.gardenInfo().stage,0);
-assert.match(newGarden.todayPage(),/Your progress/);assert.ok(!newGarden.todayPage().includes('Your next words'));
+assert.match(newGarden.progressPage(),/Your progress/);assert.ok(!newGarden.todayPage().includes('Your progress'));assert.match(newGarden.todayPage(),/streak-week/);
+assert.equal((newGarden.progressPage().match(/data-tree-preview/g)||[]).length,5);assert.match(newGarden.treePreview(6),/Weeping/);assert.equal(newGarden.gardenInfo().totalReviews,0);
+const wednesday=new Date(2027,2,17,12).getTime(),ticks=streak=>newGarden.streakWeek(streak,wednesday).map(d=>+d.studied).join('');
+assert.equal(ticks({count:3,lastStudyDate:new Date(2027,2,16,12).getTime()}),'0001110');assert.equal(ticks({count:3,lastStudyDate:new Date(2027,2,15,12).getTime()}),'0000000');assert.equal(ticks(null),'0000000');
 for(const [i,total] of [0,5,15,30,60,100].entries()){const g=newGarden.gardenInfo({garden:{totalReviews:total}});assert.equal(g.stage,i);assert.ok(g.fraction>=0&&g.fraction<=1);assert.ok(g.next>total)}
 assert.match(newGarden.pomegranateTree(4),/garden-fruit/);assert.ok(!newGarden.pomegranateTree(0).includes('garden-fruit'));
 const upgradeGarden=load({words:[own],anchor:'2026-12-17'},null,{}, {quizCount:1,reviews:{own:{due:now-1,intervalDays:1,reviewCount:4}},session:null});
@@ -129,9 +132,9 @@ assert.equal(fresh.treeStages(1).join(','),'0,5,15,30,60,100');assert.equal(fres
 assert.ok(fresh.gardenInfo({garden:{totalReviews:2000000000}}).completedTrees>1000);
 assert.notEqual(fresh.pomegranateTree(5,1,false),fresh.pomegranateTree(5,2,false));assert.notEqual(fresh.pomegranateTree(5,20,false),fresh.pomegranateTree(5,21,false));
 const history=load({words:[],anchor:'2026-12-17'},null,{}, {quizCount:10,reviews:{},garden:{totalReviews:251},session:null});
-assert.match(history.orchardPage(),/Trees grown: 2/);assert.match(history.orchardPage(),/Tree 3/);assert.match(history.orchardPage(),/Complete · 150 reviews/);
+assert.match(history.progressPage(),/Trees grown: 2/);assert.match(history.progressPage(),/Tree 3/);assert.match(history.progressPage(),/Complete · 150 reviews/);
 assert.match(history.gardenCard(),/Tree 3 · Upright · Seedling/);assert.match(history.gardenCard(),/1 \/ 200 reviews/);
-const paged=load({words:[],anchor:'2026-12-17'},null,{}, {quizCount:10,reviews:{},garden:{totalReviews:10000000},session:null});assert.equal((paged.orchardPage().match(/class="orchard-tile"/g)||[]).length,12);assert.match(paged.orchardPage(),/data-orchard-page/);
+const paged=load({words:[],anchor:'2026-12-17'},null,{}, {quizCount:10,reviews:{},garden:{totalReviews:10000000},session:null});assert.equal((paged.progressPage().match(/class="orchard-tile"/g)||[]).length,12);assert.match(paged.progressPage(),/data-orchard-page/);
 console.log('PASS: endless tree goals, completion boundaries, old-total migration, procedural variants, orchard collection and bounded pagination.');
 
 assert.equal(Array.from(fresh.treeFamilies).join(','),'Upright,Weeping,Twisted,Wide Canopy,Twin Trunks,Ancient Roots');
@@ -144,10 +147,10 @@ for(let number=1;number<=90;number++){
  const art=fresh.treeDesign(number);for(const c of [...art.trunks,...art.branches,...art.roots])for(const p of [c.a,c.b,c.c,c.d])assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>0&&p.x<300&&p.y>=0&&p.y<230,'geometry bounds '+number);
  assert.equal(art.roots.length>0,art.family==='Ancient Roots');assert.equal(!!art.hollow,art.family==='Ancient Roots');
 }
-assert.equal(fresh.treeDesign(21).trunks.length,2);assert.match(history.orchardPage(),/Family unlocks/);assert.match(history.orchardPage(),/Ancient Roots/);
+assert.equal(fresh.treeDesign(21).trunks.length,2);assert.match(history.progressPage(),/Family unlocks/);assert.match(history.progressPage(),/Ancient Roots/);
 console.log('PASS: requested family order, five trees per family, endless harder cycles, stable distinct geometry, unlocks and canvas bounds.');
 
-for(const label of ['Today’s word','Your progress','View orchard','Home','My words','Quiz','Settings','Show hint','Correct!','Not quite.','Next word','See results','Correct','With hint','Missed','Widget size','Style colour','Save word','Cancel'])assert.ok(fresh.arabicLabel(label),label+' Arabic translation');
+for(const label of ['Today’s word','Your progress','Progress','Preview tree','Home','My words','Quiz','Settings','Show hint','Correct!','Not quite.','Next word','See results','Correct','With hint','Missed','Widget size','Style colour','Save word','Cancel'])assert.ok(fresh.arabicLabel(label),label+' Arabic translation');
 assert.equal(fresh.arabicLabel('Today’s word'),'كلمة اليوم');
 assert.equal(fresh.arabicLabel('Tree 26 · Ancient Roots · In bloom'),'الشجرة 26 · عتيقة الجذور · مزهرة');
 assert.equal(fresh.arabicLabel('5 / 100 reviews for this tree · Next growth in 10'),'5 / 100 مراجعة لهذه الشجرة · النمو التالي بعد 10 مراجعة');

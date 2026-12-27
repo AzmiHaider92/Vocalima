@@ -32,6 +32,25 @@ final class LanguageLayoutTests: XCTestCase {
         app.terminate()
     }
 
+    func testProgressTabAndTreePreview() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Streak: 0 days"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["Your progress"].exists, "Progress has its own tab")
+        try snapshot(app, name: "home-streak-week", checkEnglish: false)
+        app.buttons["Progress"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Your progress"].waitForExistence(timeout: 10))
+        try snapshot(app, name: "progress-tab", checkEnglish: false)
+        XCTAssertFalse(app.buttons["Preview tree Upright"].exists, "Unlocked families need no preview")
+        app.buttons["Preview tree Weeping"].tap()
+        XCTAssertTrue(app.staticTexts["This is how it looks fully grown."].waitForExistence(timeout: 10))
+        try snapshot(app, name: "tree-preview", checkEnglish: false)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["This is how it looks fully grown."].waitForNonExistence(timeout: 10))
+        app.terminate()
+    }
+
     private func snapshot(_ app: XCUIApplication, name: String, checkEnglish: Bool) throws {
         let shot = app.screenshot()
         let attachment = XCTAttachment(screenshot: shot)
