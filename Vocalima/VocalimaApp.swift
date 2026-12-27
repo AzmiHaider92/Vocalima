@@ -23,6 +23,8 @@ final class WordStore: ObservableObject {
     @Published private(set) var widgetSettings = WidgetSettings()
     @Published private(set) var learning = LearningState()
     @Published var error: String?
+    // Set when the last question is finished, to celebrate once.
+    @Published var finishedQuiz: UUID?
 
     private var widgetNeedsRefresh = false
     private var pendingWidgetRefresh: Task<Void, Never>?
@@ -92,7 +94,10 @@ final class WordStore: ObservableObject {
     func startQuiz(allowEarlyPractice: Bool = false) { updateLearning { $0.start(words: collection.words, allowEarlyPractice: allowEarlyPractice) } }
     func showQuizHint() { updateLearning { $0.session?.showHint() } }
     func chooseQuizAnswer(_ choice: String, word: Word) { updateLearning { $0.session?.choose(choice, word: word) } }
-    func finishQuizQuestion(word: Word) { updateLearning { $0.finishQuestion(word: word, words: collection.words) } }
+    func finishQuizQuestion(word: Word) {
+        updateLearning { $0.finishQuestion(word: word, words: collection.words) }
+        if let session = learning.session, session.isComplete { finishedQuiz = session.id }
+    }
 
     func save(_ word: Word) throws {
         var updated = collection

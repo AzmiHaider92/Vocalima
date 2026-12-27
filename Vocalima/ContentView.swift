@@ -6,6 +6,7 @@ struct ContentView: View {
     @EnvironmentObject private var pronunciation: PronunciationPlayer
     @EnvironmentObject private var store: WordStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("vocalima.darkAppearance") private var dark = false
     @State private var selectedTab = 0
 
@@ -25,6 +26,14 @@ struct ContentView: View {
                 tabButton("Quiz", icon: "questionmark.circle", index: 2)
                 tabButton("Settings", icon: "gearshape", index: 3)
             }.padding(.vertical, 8).background(.bar)
+        }
+        .overlay {
+            if let finished = store.finishedQuiz, !reduceMotion { PomegranateRain().id(finished) }
+        }
+        .task(id: store.finishedQuiz) {
+            guard store.finishedQuiz != nil else { return }
+            do { try await Task.sleep(for: .seconds(PomegranateRain.seconds)) } catch { return }
+            store.finishedQuiz = nil
         }
         .tint(store.widgetSettings.appAccentColor)
         .preferredColorScheme(dark ? .dark : .light)
@@ -316,12 +325,10 @@ struct VocabularyQuizView: View {
                     } else if let session = store.learning.session,
                               let word = store.collection.words.first(where: { $0.id == session.wordID }) {
                         VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                BilingualText("YOUR DAILY PRACTICE").font(.caption2.weight(.semibold))
-                                Spacer()
-                                BilingualText("\(session.results.count + 1) of \(session.wordIDs.count)").font(.subheadline.monospacedDigit())
-                            }.foregroundStyle(.secondary)
-                            ProgressView(value: Double(session.results.count), total: Double(session.wordIDs.count))
+                            if session.wordIDs.count > 1 {
+                                ProgressView(value: Double(session.results.count), total: Double(session.wordIDs.count))
+                                    .accessibilityLabel(store.widgetSettings.language.text("Quiz progress"))
+                            }
                             BilingualText("What does it mean?").font(.title.weight(.semibold))
                         }
                         QuizQuestionCard(word: word, session: session)
@@ -490,7 +497,6 @@ struct QuizResultsView: View {
         }
         .padding(24).frame(maxWidth: .infinity)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 28))
-        .overlay(alignment: .top) { if !reduceMotion { QuizConfetti().frame(height: 400).allowsHitTesting(false).accessibilityHidden(true) } }
         .sensoryFeedback(.success, trigger: appeared)
         .onAppear {
             if reduceMotion { appeared = true }
@@ -499,23 +505,39 @@ struct QuizResultsView: View {
     }
 }
 
-struct QuizConfetti: View {
-    @EnvironmentObject private var store: WordStore
-    @State private var burst = false
+// Falls over the whole app, including the navigation and tab bars.
+struct PomegranateRain: View {
+    static let seconds = 3.6
+    @State private var falling = false
+    @State private var pulse = 0
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                ForEach(0..<36, id: \.self) { index in
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(index % 3 == 0 ? Color.orange : store.widgetSettings.appAccentColor.opacity(index % 2 == 0 ? 0.8 : 0.4))
-                        .frame(width: index % 2 == 0 ? 7 : 5, height: 11)
-                        .rotationEffect(.degrees(burst ? Double(index * 37) : 0))
-                        .position(x: geometry.size.width * CGFloat((index * 17) % 37) / 37,
-                                  y: burst ? CGFloat(180 + (index * 23) % 220) : -20)
-                        .opacity(burst ? 0 : 1)
-                        .animation(.easeOut(duration: 1.8).delay(Double(index % 5) * 0.04), value: burst)
+                ForEach(0..<48, id: \.self) { index in
+                    // Fixed steps spread the drops evenly without looking lined up.
+                    let size = CGFloat(30 + (index * 13) % 34)
+                    let spin = Double((index * 47) % 240 - 120)
+                    Image("Pomegranate").renderingMode(.original).resizable().scaledToFit()
+                        .frame(width: size, height: size)
+                        .rotationEffect(.degrees(falling ? spin : -spin / 3))
+                        .position(x: geometry.size.width * (CGFloat((index * 29) % 48) + 0.5) / 48,
+                                  y: falling ? geometry.size.height + size : -size)
+                        .animation(.easeIn(duration: 1.3 + Double((index * 7) % 10) * 0.07).delay(Double(index) * 0.033), value: falling)
                 }
-            }.onAppear { burst = true }
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .sensoryFeedback(.impact(weight: .medium), trigger: pulse)
+        .onAppear { falling = true }
+        .task {
+            // Light taps while the pomegranates land.
+            for _ in 0..<16 {
+                do { try await Task.sleep(for: .milliseconds(130)) } catch { return }
+                pulse += 1
+            }
         }
     }
 }

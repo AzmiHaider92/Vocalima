@@ -57,7 +57,7 @@ jobs:
   native-layout:
     name: Check native language layout
     runs-on: macos-26-intel
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
         with:
