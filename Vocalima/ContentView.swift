@@ -514,16 +514,16 @@ struct PomegranateRain: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                ForEach(0..<48, id: \.self) { index in
+                ForEach(0..<72, id: \.self) { index in
                     // Fixed steps spread the drops evenly without looking lined up.
                     let size = CGFloat(30 + (index * 13) % 34)
                     let spin = Double((index * 47) % 240 - 120)
                     Image("Pomegranate").renderingMode(.original).resizable().scaledToFit()
                         .frame(width: size, height: size)
                         .rotationEffect(.degrees(falling ? spin : -spin / 3))
-                        .position(x: geometry.size.width * (CGFloat((index * 29) % 48) + 0.5) / 48,
+                        .position(x: geometry.size.width * (CGFloat((index * 11) % 72) + 0.5) / 72,
                                   y: falling ? geometry.size.height + size : -size)
-                        .animation(.easeIn(duration: 1.3 + Double((index * 7) % 10) * 0.07).delay(Double(index) * 0.033), value: falling)
+                        .animation(.easeIn(duration: 1.3 + Double((index * 7) % 10) * 0.07).delay(Double(index) * 0.023), value: falling)
                 }
             }
         }
