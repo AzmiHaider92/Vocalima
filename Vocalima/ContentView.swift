@@ -389,15 +389,17 @@ struct QuizQuestionCard: View {
                 }
             }
             if let rating = session.rating(for: word) {
-                VStack(alignment: .leading, spacing: 4) {
-                    BilingualText(rating.remembered ? "Correct!" : "Not quite.").font(.headline)
-                        .foregroundStyle(rating.remembered ? Color.green : Color.red)
-                    BilingualText("Next review · \(WordReview.scheduled(after: store.learning.reviews[word.id.uuidString], rating: rating, at: .now).intervalLabel)")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        BilingualText(rating.remembered ? "Correct!" : "Not quite.").font(.headline)
+                            .foregroundStyle(rating.remembered ? Color.green : Color.red)
+                        BilingualText("Next review · \(WordReview.scheduled(after: store.learning.reviews[word.id.uuidString], rating: rating, at: .now).intervalLabel)")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    BilingualButton(session.results.count + 1 == session.wordIDs.count ? "See results" : "Next word") { store.finishQuizQuestion(word: word) }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
                 }
-                BilingualButton(session.results.count + 1 == session.wordIDs.count ? "See results" : "Next word") { store.finishQuizQuestion(word: word) }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
-                    .tint(store.widgetSettings.backgroundColor).foregroundStyle(store.widgetSettings.textColor)
             } else if !session.hintShown && !word.example.isEmpty {
                 BilingualButton("Show hint", systemImage: "lightbulb") { store.showQuizHint() }
                     .buttonStyle(.bordered).controlSize(.large)
