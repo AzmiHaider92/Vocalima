@@ -76,19 +76,24 @@ enum WordStorage {
     static let widgetKind = "VocalimaWidget"
 
     static func fileURL(named filename: String = "words.json") throws -> URL {
-        guard let configured = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String else {
-            throw StorageError.appGroupUnavailable
-        }
+        let configured = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String ?? ""
         // AltStore writes the actual, account-specific groups into each signed
         // bundle's ALTAppGroups key, including the WidgetKit extension.
         let signedGroups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] ?? []
         let candidates = signedGroups.filter { $0 == configured || $0.hasPrefix(configured + ".") } + [configured]
-        for group in candidates {
+        for group in candidates where !group.isEmpty {
             if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
                 return container.appendingPathComponent(filename)
             }
         }
-        throw StorageError.appGroupUnavailable
+        // The main app must remain usable when sideloading strips App Groups.
+        // Extensions cannot access the app's private container.
+        guard Bundle.main.bundleURL.pathExtension != "appex" else {
+            throw StorageError.appGroupUnavailable
+        }
+        let directory = try FileManager.default.url(for: .applicationSupportDirectory,
+            in: .userDomainMask, appropriateFor: nil, create: true)
+        return directory.appendingPathComponent(filename)
     }
 
     static func load() throws -> WordCollection {
